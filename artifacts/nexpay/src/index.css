@@ -1,0 +1,112 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Sora:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: 'Orbitron', sans-serif;
+  --font-sans: 'Sora', sans-serif;
+
+  --color-background: hsl(222, 61%, 5%);
+  --color-foreground: hsl(210, 40%, 98%);
+  
+  --color-card: hsl(222, 54%, 8%);
+  --color-card-foreground: hsl(210, 40%, 98%);
+  
+  --color-popover: hsl(222, 54%, 8%);
+  --color-popover-foreground: hsl(210, 40%, 98%);
+  
+  --color-primary: hsl(186, 100%, 50%);
+  --color-primary-foreground: hsl(222, 61%, 5%);
+  
+  --color-secondary: hsl(272, 100%, 57%);
+  --color-secondary-foreground: hsl(210, 40%, 98%);
+  
+  --color-muted: hsl(223, 47%, 15%);
+  --color-muted-foreground: hsl(215, 20%, 65%);
+  
+  --color-accent: hsl(186, 100%, 50%);
+  --color-accent-foreground: hsl(222, 61%, 5%);
+  
+  --color-destructive: hsl(350, 100%, 60%);
+  --color-destructive-foreground: hsl(210, 40%, 98%);
+  
+  --color-border: hsl(223, 47%, 20%);
+  --color-input: hsl(223, 47%, 15%);
+  --color-ring: hsl(186, 100%, 50%);
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+}
+
+:root {
+  --background: 222 61% 5%;
+  --foreground: 210 40% 98%;
+  --card: 222 54% 8%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222 54% 8%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 186 100% 50%;
+  --primary-foreground: 222 61% 5%;
+  --secondary: 272 100% 57%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 223 47% 15%;
+  --muted-foreground: 215 20% 65%;
+  --accent: 186 100% 50%;
+  --accent-foreground: 222 61% 5%;
+  --destructive: 350 100% 60%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 223 47% 20%;
+  --input: 223 47% 15%;
+  --ring: 186 100% 50%;
+  --radius: 1rem;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden;
+    background-image: 
+      radial-gradient(circle at 15% 50%, rgba(0, 229, 255, 0.04), transparent 25%),
+      radial-gradient(circle at 85% 30%, rgba(176, 38, 255, 0.04), transparent 25%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-[#00E5FF] to-[#B026FF];
+  }
+  
+  .glass-panel {
+    @apply bg-card/60 backdrop-blur-xl border border-white/5 shadow-2xl;
+  }
+
+  .glow-cyan {
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.3);
+  }
+
+  .glow-purple {
+    box-shadow: 0 0 20px rgba(176, 38, 255, 0.3);
+  }
+
+  /* Custom Scrollbar for sleek dark look */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--background));
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted));
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--border));
+  }
+}

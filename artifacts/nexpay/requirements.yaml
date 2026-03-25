@@ -1,0 +1,21 @@
+packages:
+  "framer-motion": "For page transitions, micro-interactions, and fluid layout animations"
+  "recharts": "For rendering beautiful transaction volume and revenue charts on the admin dashboard"
+  "qrcode.react": "To generate and display unique student QR codes visually on the frontend"
+  "html5-qrcode": "For the Seller POS camera integration to scan physical student QR codes"
+  "date-fns": "For formatting transaction timestamps and chart dates beautifully"
+  "lucide-react": "For crisp, modern icons used throughout the interface"
+  "clsx": "Utility for constructing class names"
+  "tailwind-merge": "Utility for merging tailwind classes without style conflicts"
+
+images:
+  - path: "artifacts/nexpay/public/images/hero-bg.png"
+    description: "A dark futuristic cyber-security abstract background with glowing neon blue and deep violet geometric lines, subtle glassmorphism layers, dark navy space."
+    aspect_ratio: "16:9"
+  - path: "artifacts/nexpay/public/images/neon-card.png"
+    description: "A futuristic highly-detailed credit card levitating in 3d. The card is dark obsidian with glowing cyan circuit lines and a holographic chip. High quality 3d render."
+    aspect_ratio: "3:4"
+
+notes:
+  - "The generated @workspace/api-client-react hooks do not natively include Authorization headers. A global fetch interceptor is implemented in App.tsx to automatically inject the Bearer token from localStorage to all /api requests."
+  - "Wouter is used for routing."

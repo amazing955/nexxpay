@@ -1,0 +1,99 @@
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import NotFound from "@/pages/not-found";
+
+// Pages
+import Welcome from "./pages/Welcome";
+import Login from "./pages/Login";
+import AdminDashboard from "./pages/admin/Dashboard";
+import AdminStudents from "./pages/admin/Students";
+import AdminUsers from "./pages/admin/Users";
+import AdminTransactions from "./pages/admin/Transactions";
+import AdminReports from "./pages/admin/Reports";
+import AgentDashboard from "./pages/agent/Dashboard";
+import SellerPOS from "./pages/seller/POS";
+
+// Global fetch interceptor for auth token injection before queries hit the customFetch layer
+const originalFetch = window.fetch;
+window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = input.toString();
+  if (url.includes('/api/')) {
+    const token = localStorage.getItem("nexpay_token");
+    if (token) {
+      init = init || {};
+      init.headers = {
+        ...init.headers,
+        Authorization: `Bearer ${token}`
+      };
+    }
+  }
+  return originalFetch(input, init);
+};
+
+const queryClient = new QueryClient();
+
+// Route Protection wrapper
+function ProtectedRoute({ component: Component, role }: { component: any, role: string }) {
+  const { user, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  if (isLoading) {
+    return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+  }
+
+  if (!user) {
+    setLocation("/login");
+    return null;
+  }
+
+  if (user.role !== role) {
+    setLocation(`/${user.role}`);
+    return null;
+  }
+
+  return <Component />;
+}
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/" component={Welcome} />
+      <Route path="/login" component={Login} />
+      
+      {/* Admin Routes */}
+      <Route path="/admin" component={() => <ProtectedRoute component={AdminDashboard} role="admin" />} />
+      <Route path="/admin/students" component={() => <ProtectedRoute component={AdminStudents} role="admin" />} />
+      <Route path="/admin/users" component={() => <ProtectedRoute component={AdminUsers} role="admin" />} />
+      <Route path="/admin/transactions" component={() => <ProtectedRoute component={AdminTransactions} role="admin" />} />
+      <Route path="/admin/reports" component={() => <ProtectedRoute component={AdminReports} role="admin" />} />
+      
+      {/* Agent Route */}
+      <Route path="/agent" component={() => <ProtectedRoute component={AgentDashboard} role="agent" />} />
+      
+      {/* Seller Route */}
+      <Route path="/seller" component={() => <ProtectedRoute component={SellerPOS} role="seller" />} />
+      
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+        <AuthProvider>
+          <TooltipProvider>
+            <Router />
+            <Toaster />
+          </TooltipProvider>
+        </AuthProvider>
+      </WouterRouter>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

@@ -1,0 +1,118 @@
+import { Router } from "express";
+import { db, studentsTable, usersTable } from "@workspace/db";
+import { eq, and, SQL } from "drizzle-orm";
+import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
+import { randomBytes } from "crypto";
+
+const router = Router();
+
+function generateQrCode(): string {
+  return "QR-" + randomBytes(8).toString("hex").toUpperCase();
+}
+
+function formatStudent(student: any) {
+  return {
+    id: student.id,
+    studentId: student.studentId,
+    fullName: student.fullName,
+    phone: student.phone,
+    qrCode: student.qrCode,
+    balance: parseFloat(student.balance || "0"),
+    dailyLimit: parseFloat(student.dailyLimit || "500"),
+    dailySpent: parseFloat(student.dailySpent || "0"),
+    status: student.status,
+    createdAt: student.createdAt instanceof Date ? student.createdAt.toISOString() : student.createdAt,
+    registeredBy: student.registeredBy,
+  };
+}
+
+router.get("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
+  const { search, status } = req.query as Record<string, string>;
+  const conditions: SQL[] = [];
+  if (status) conditions.push(eq(studentsTable.status, status as any));
+  let students = await db.select().from(studentsTable).where(conditions.length ? and(...conditions) : undefined);
+  if (search) {
+    students = students.filter(s =>
+      s.fullName.toLowerCase().includes(search.toLowerCase()) ||
+      s.studentId.toLowerCase().includes(search.toLowerCase()) ||
+      s.phone.includes(search)
+    );
+  }
+  res.json(students.map(formatStudent));
+});
+
+router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
+  const { fullName, studentId, phone, dailyLimit } = req.body;
+  if (!fullName || !studentId || !phone) {
+    res.status(400).json({ error: "Bad Request", message: "Missing required fields" });
+    return;
+  }
+  const existing = await db.select().from(studentsTable).where(eq(studentsTable.studentId, studentId));
+  if (existing.length > 0) {
+    res.status(400).json({ error: "Bad Request", message: "Student ID already exists" });
+    return;
+  }
+  const qrCode = generateQrCode();
+  const today = new Date().toISOString().split("T")[0];
+  const [student] = await db.insert(studentsTable).values({
+    fullName,
+    studentId,
+    phone,
+    qrCode,
+    balance: "0",
+    dailyLimit: dailyLimit?.toString() || "500",
+    dailySpent: "0",
+    dailySpentDate: today,
+    status: "active",
+    registeredBy: req.userId!,
+  }).returning();
+  res.status(201).json(formatStudent(student));
+});
+
+router.get("/qr/:qrCode", requireAuth(["admin", "agent", "seller"]), async (req: AuthRequest, res) => {
+  const [student] = await db.select().from(studentsTable).where(eq(studentsTable.qrCode, req.params.qrCode));
+  if (!student) {
+    res.status(404).json({ error: "Not Found", message: "Student not found" });
+    return;
+  }
+  res.json(formatStudent(student));
+});
+
+router.get("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
+  const [student] = await db.select().from(studentsTable).where(eq(studentsTable.id, parseInt(req.params.id)));
+  if (!student) {
+    res.status(404).json({ error: "Not Found", message: "Student not found" });
+    return;
+  }
+  res.json(formatStudent(student));
+});
+
+router.put("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
+  const { fullName, phone, dailyLimit } = req.body;
+  const updates: any = {};
+  if (fullName) updates.fullName = fullName;
+  if (phone) updates.phone = phone;
+  if (dailyLimit !== undefined) updates.dailyLimit = dailyLimit.toString();
+  const [student] = await db.update(studentsTable).set(updates).where(eq(studentsTable.id, parseInt(req.params.id))).returning();
+  if (!student) {
+    res.status(404).json({ error: "Not Found", message: "Student not found" });
+    return;
+  }
+  res.json(formatStudent(student));
+});
+
+router.patch("/:id/status", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
+  const { status } = req.body;
+  if (!status || !["active", "suspended"].includes(status)) {
+    res.status(400).json({ error: "Bad Request", message: "Invalid status" });
+    return;
+  }
+  const [student] = await db.update(studentsTable).set({ status }).where(eq(studentsTable.id, parseInt(req.params.id))).returning();
+  if (!student) {
+    res.status(404).json({ error: "Not Found", message: "Student not found" });
+    return;
+  }
+  res.json(formatStudent(student));
+});
+
+export default router;
