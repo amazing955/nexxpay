@@ -1,23 +1,45 @@
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
-import { 
-  LayoutDashboard, 
-  Users, 
-  GraduationCap, 
-  ArrowLeftRight, 
+import {
+  LayoutDashboard,
+  Users,
+  GraduationCap,
+  ArrowLeftRight,
   BarChart3,
   Wallet,
   ScanLine,
   LogOut,
-  Hexagon
+  Hexagon,
+  Menu,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
-export function SidebarLayout({ children, role }: { children: ReactNode, role: "admin" | "agent" | "seller" }) {
+export function SidebarLayout({
+  children,
+  role,
+}: {
+  children: ReactNode;
+  role: "admin" | "agent" | "seller";
+}) {
   const [location] = useLocation();
   const { logout, user } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => { document.body.style.overflow = ""; };
+  }, [mobileOpen]);
 
   const links = {
     admin: [
@@ -32,78 +54,147 @@ export function SidebarLayout({ children, role }: { children: ReactNode, role: "
     ],
     seller: [
       { href: "/seller", label: "Point of Sale", icon: ScanLine },
-    ]
+    ],
   };
 
   const navLinks = links[role] || [];
 
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="p-5 flex items-center gap-3 border-b border-white/10">
+        <Hexagon className="w-8 h-8 text-primary flex-shrink-0" />
+        <span className="font-display font-bold text-xl tracking-wider text-gradient">
+          NEXPAY
+        </span>
+        <button
+          className="ml-auto lg:hidden text-muted-foreground hover:text-foreground"
+          onClick={() => setMobileOpen(false)}
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto py-5 px-3 flex flex-col gap-1">
+        {navLinks.map((link) => {
+          const isActive = location === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 font-medium",
+                isActive
+                  ? "bg-primary/10 text-primary border border-primary/20 glow-cyan"
+                  : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+              )}
+            >
+              <link.icon className="w-5 h-5 flex-shrink-0" />
+              <span>{link.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="p-4 border-t border-white/10">
+        <div className="bg-white/5 rounded-xl p-3 mb-3 flex items-center gap-3 border border-white/5">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-bold text-white flex-shrink-0">
+            {user?.fullName.charAt(0)}
+          </div>
+          <div className="overflow-hidden min-w-0">
+            <p className="text-sm font-semibold truncate">{user?.fullName}</p>
+            <p className="text-xs text-muted-foreground capitalize">{user?.role}</p>
+          </div>
+        </div>
+        <button
+          onClick={() => logout()}
+          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors text-sm"
+        >
+          <LogOut className="w-4 h-4" />
+          Sign Out
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex h-screen bg-background overflow-hidden text-foreground">
-      {/* Sidebar */}
-      <motion.aside 
-        initial={{ x: -250 }}
+
+      {/* Desktop Sidebar */}
+      <motion.aside
+        initial={{ x: -260 }}
         animate={{ x: 0 }}
-        className="w-64 border-r border-white/10 bg-card/30 flex flex-col backdrop-blur-md relative z-10"
+        className="hidden lg:flex w-64 border-r border-white/10 bg-card/30 flex-col backdrop-blur-md relative z-10 flex-shrink-0"
       >
-        <div className="p-6 flex items-center gap-3 border-b border-white/10">
-          <Hexagon className="w-8 h-8 text-primary" />
-          <span className="font-display font-bold text-xl tracking-wider text-gradient">NEXPAY</span>
-        </div>
-
-        <div className="flex-1 overflow-y-auto py-6 px-4 flex flex-col gap-2">
-          {navLinks.map((link) => {
-            const isActive = location === link.href;
-            return (
-              <Link 
-                key={link.href} 
-                href={link.href}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 font-medium",
-                  isActive 
-                    ? "bg-primary/10 text-primary border border-primary/20 glow-cyan" 
-                    : "text-muted-foreground hover:text-foreground hover:bg-white/5"
-                )}
-              >
-                <link.icon className="w-5 h-5" />
-                {link.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="p-4 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-4 mb-4 flex items-center gap-3 border border-white/5">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-display font-bold text-white shadow-lg">
-              {user?.fullName.charAt(0)}
-            </div>
-            <div className="overflow-hidden">
-              <p className="text-sm font-semibold truncate">{user?.fullName}</p>
-              <p className="text-xs text-muted-foreground capitalize">{user?.role}</p>
-            </div>
-          </div>
-          <button 
-            onClick={() => logout()}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            Sign Out
-          </button>
-        </div>
+        <SidebarContent />
       </motion.aside>
 
-      {/* Main Content */}
-      <main className="flex-1 overflow-y-auto relative">
-        <div className="absolute inset-0 bg-[url('/images/hero-bg.png')] opacity-10 mix-blend-screen pointer-events-none bg-cover bg-center" />
-        <div className="p-8 relative z-10 min-h-full">
+      {/* Mobile Overlay Backdrop */}
+      <AnimatePresence>
+        {mobileOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
+            key="backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.aside
+            key="drawer"
+            initial={{ x: -280 }}
+            animate={{ x: 0 }}
+            exit={{ x: -280 }}
+            transition={{ type: "spring", damping: 28, stiffness: 280 }}
+            className="fixed top-0 left-0 h-full w-72 max-w-[80vw] z-50 bg-card/95 border-r border-white/10 backdrop-blur-xl lg:hidden flex flex-col"
           >
-            {children}
-          </motion.div>
-        </div>
-      </main>
+            <SidebarContent />
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+
+        {/* Mobile Top Bar */}
+        <header className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-white/10 bg-card/30 backdrop-blur-md flex-shrink-0">
+          <button
+            onClick={() => setMobileOpen(true)}
+            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <Hexagon className="w-6 h-6 text-primary" />
+          <span className="font-display font-bold text-lg tracking-wider text-gradient">
+            NEXPAY
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-bold text-white text-sm">
+              {user?.fullName.charAt(0)}
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 overflow-y-auto relative">
+          <div className="absolute inset-0 bg-[url('/images/hero-bg.png')] opacity-10 mix-blend-screen pointer-events-none bg-cover bg-center" />
+          <div className="p-4 sm:p-6 lg:p-8 relative z-10 min-h-full">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+            >
+              {children}
+            </motion.div>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
