@@ -3,6 +3,7 @@ import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { hashPassword, createSession, destroySession } from "../lib/auth.js";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
+import { logEvent } from "../lib/systemLog.js";
 
 const router = Router();
 
@@ -14,6 +15,11 @@ router.post("/login", async (req, res) => {
   }
   const [user] = await db.select().from(usersTable).where(eq(usersTable.username, username));
   if (!user || user.passwordHash !== hashPassword(password)) {
+    await logEvent({
+      action: "LOGIN_FAILED",
+      details: { username },
+      ipAddress: req.ip,
+    });
     res.status(401).json({ error: "Unauthorized", message: "Invalid credentials" });
     return;
   }
@@ -22,6 +28,13 @@ router.post("/login", async (req, res) => {
     return;
   }
   const token = createSession(user.id, user.role);
+  await logEvent({
+    action: "LOGIN",
+    performedBy: user.id,
+    performedByName: user.fullName,
+    details: { role: user.role },
+    ipAddress: req.ip,
+  });
   res.json({
     user: {
       id: user.id,
@@ -35,7 +48,7 @@ router.post("/login", async (req, res) => {
   });
 });
 
-router.post("/logout", (req, res) => {
+router.post("/logout", async (req, res) => {
   const auth = req.headers.authorization;
   if (auth?.startsWith("Bearer ")) {
     destroySession(auth.slice(7));

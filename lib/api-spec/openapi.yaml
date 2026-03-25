@@ -403,6 +403,11 @@ paths:
           in: query
           schema:
             type: string
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [today, week, month]
         - name: limit
           in: query
           schema:
@@ -531,6 +536,56 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReportData"
+
+  /admin/logs:
+    get:
+      operationId: getSystemLogs
+      tags: [dashboard]
+      summary: Get system activity logs (admin only)
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+        - name: action
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: System logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SystemLog"
+
+  /users/{id}/reset-credentials:
+    patch:
+      operationId: resetCredentials
+      tags: [users]
+      summary: Reset password and/or PIN for an agent or seller (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetCredentialsRequest"
+      responses:
+        "200":
+          description: Credentials reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
 
 components:
   schemas:
@@ -825,3 +880,32 @@ components:
         totalPayments:
           type: number
       required: [period, data, totalDeposits, totalWithdrawals, totalPayments]
+
+    SystemLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+        performedBy:
+          type: integer
+        performedByName:
+          type: string
+        target:
+          type: string
+        details:
+          type: string
+        ipAddress:
+          type: string
+        createdAt:
+          type: string
+      required: [id, action, createdAt]
+
+    ResetCredentialsRequest:
+      type: object
+      properties:
+        newPassword:
+          type: string
+        newPin:
+          type: string

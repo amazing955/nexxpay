@@ -291,6 +291,7 @@ export const ListTransactionsQueryParams = zod.object({
   type: zod.enum(["deposit", "withdraw", "payment"]).optional(),
   startDate: zod.coerce.string().optional(),
   endDate: zod.coerce.string().optional(),
+  period: zod.enum(["today", "week", "month"]).optional(),
   limit: zod.coerce.number().default(listTransactionsQueryLimitDefault),
 });
 
@@ -389,4 +390,42 @@ export const GetReportResponse = zod.object({
   totalDeposits: zod.number(),
   totalWithdrawals: zod.number(),
   totalPayments: zod.number(),
+});
+
+/**
+ * @summary Get system activity logs (admin only)
+ */
+export const getSystemLogsQueryLimitDefault = 100;
+
+export const GetSystemLogsQueryParams = zod.object({
+  limit: zod.coerce.number().default(getSystemLogsQueryLimitDefault),
+  action: zod.coerce.string().optional(),
+});
+
+export const GetSystemLogsResponseItem = zod.object({
+  id: zod.number(),
+  action: zod.string(),
+  performedBy: zod.number().optional(),
+  performedByName: zod.string().optional(),
+  target: zod.string().optional(),
+  details: zod.string().optional(),
+  ipAddress: zod.string().optional(),
+  createdAt: zod.string(),
+});
+export const GetSystemLogsResponse = zod.array(GetSystemLogsResponseItem);
+
+/**
+ * @summary Reset password and/or PIN for an agent or seller (admin only)
+ */
+export const ResetCredentialsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ResetCredentialsBody = zod.object({
+  newPassword: zod.string().optional(),
+  newPin: zod.string().optional(),
+});
+
+export const ResetCredentialsResponse = zod.object({
+  message: zod.string(),
 });

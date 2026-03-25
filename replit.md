@@ -24,9 +24,9 @@ NexPay is a full-stack cashless payment system for schools. Students are issued 
 artifacts/
 ├── api-server/         # Express 5 API backend
 │   └── src/
-│       ├── lib/        # auth.ts (session mgmt, password hashing)
+│       ├── lib/        # auth.ts (HMAC tokens), systemLog.ts (event logging)
 │       ├── middlewares/ # requireAuth.ts (RBAC middleware)
-│       └── routes/     # auth, users, students, transactions, dashboard
+│       └── routes/     # auth, users, students, transactions, dashboard, admin
 ├── nexpay/             # React + Vite frontend
 │   └── src/
 │       ├── hooks/      # use-auth.tsx (auth context)
@@ -37,7 +37,7 @@ lib/
 ├── api-client-react/   # Generated React Query hooks
 ├── api-zod/            # Generated Zod schemas
 └── db/
-    └── src/schema/     # users.ts, students.ts, transactions.ts
+    └── src/schema/     # users.ts, students.ts, transactions.ts, systemLogs.ts
 scripts/
 └── src/seed.ts         # Database seeder
 ```
@@ -54,12 +54,16 @@ scripts/
 
 ## Key Features
 
-- **Authentication**: JWT-style sessions (in-memory token store), role-based access control
-- **QR Code System**: Auto-generated unique QR codes per student; camera scanning for seller POS
-- **Transactions**: Deposit (agent), Withdraw (agent + PIN required), Payment (seller via QR)
+- **Authentication**: Stateless HMAC-signed tokens (survive server restarts), role-based access control
+- **QR Code System**: Auto-generated unique QR codes per student; camera scanning for seller POS and agent transactions
+- **Agent QR Scan Flow**: Agent scans card QR (or manual search) → student identified → proceed to deposit/withdraw with PIN
+- **Transactions**: Deposit (agent via QR scan), Withdraw (agent via QR scan + PIN required), Payment (seller via QR)
 - **Security**: Daily spending limits, overdraft prevention, account suspension
 - **Admin Dashboard**: Stats overview, transaction history, user/student management, reports (daily/weekly/monthly)
-- **Agent Dashboard**: Register students, top up/withdraw balances, view histories
+- **Admin Credential Reset**: Admin can reset password and/or PIN for any agent or seller
+- **Transaction Filtering**: Filter by period (Today, Last 7 Days, Last 30 Days, All Time) with summary totals
+- **System Logs**: Full audit trail of logins, failed logins, deposits, withdrawals, payments, user creation/deletion, credential resets
+- **Agent Dashboard**: QR card scan + manual search, register students, top up/withdraw balances
 - **Seller POS**: QR scanner via camera, payment confirmation
 
 ## Running the Project
@@ -86,10 +90,13 @@ pnpm --filter @workspace/db run push
 - `POST /api/auth/login` — Login
 - `GET /api/auth/me` — Current user
 - `GET/POST /api/users` — User management (admin)
+- `PATCH /api/users/:id/reset-credentials` — Reset password/PIN for agent or seller (admin)
 - `GET/POST /api/students` — Student management
-- `GET /api/students/qr/:qrCode` — Lookup by QR (seller)
+- `GET /api/students/qr/:qrCode` — Lookup by QR (agent/seller)
 - `POST /api/transactions/deposit` — Deposit funds
 - `POST /api/transactions/withdraw` — Withdraw funds (PIN required)
 - `POST /api/transactions/payment` — QR payment (seller)
+- `GET /api/transactions?period=today|week|month` — Filtered transactions
 - `GET /api/dashboard/stats` — Admin stats
 - `GET /api/dashboard/report?period=daily|weekly|monthly` — Reports
+- `GET /api/admin/logs` — System audit logs (admin only)

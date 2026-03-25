@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db, usersTable } from "@workspace/db";
-import { eq, and, like, SQL } from "drizzle-orm";
+import { eq, and, SQL } from "drizzle-orm";
 import { hashPassword } from "../lib/auth.js";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
+import { logEvent } from "../lib/systemLog.js";
 
 const router = Router();
 
@@ -48,6 +49,15 @@ router.post("/", requireAuth(["admin"]), async (req: AuthRequest, res) => {
     status: "active",
     pin: pin || null,
   }).returning();
+  const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  await logEvent({
+    action: "USER_CREATED",
+    performedBy: req.userId,
+    performedByName: admin?.fullName,
+    target: `user:${user.id}`,
+    details: { username, fullName, role },
+    ipAddress: req.ip,
+  });
   res.status(201).json(formatUser(user));
 });
 
@@ -82,7 +92,17 @@ router.delete("/:id", requireAuth(["admin"]), async (req: AuthRequest, res) => {
     res.status(400).json({ error: "Bad Request", message: "Cannot delete your own account" });
     return;
   }
+  const [target] = await db.select().from(usersTable).where(eq(usersTable.id, id));
   await db.delete(usersTable).where(eq(usersTable.id, id));
+  const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  await logEvent({
+    action: "USER_DELETED",
+    performedBy: req.userId,
+    performedByName: admin?.fullName,
+    target: `user:${id}`,
+    details: { username: target?.username, role: target?.role },
+    ipAddress: req.ip,
+  });
   res.json({ message: "User deleted successfully" });
 });
 
@@ -98,6 +118,34 @@ router.patch("/:id/status", requireAuth(["admin"]), async (req: AuthRequest, res
     return;
   }
   res.json(formatUser(user));
+});
+
+router.patch("/:id/reset-credentials", requireAuth(["admin"]), async (req: AuthRequest, res) => {
+  const id = parseInt(req.params.id);
+  const { newPassword, newPin } = req.body;
+  if (!newPassword && !newPin) {
+    res.status(400).json({ error: "Bad Request", message: "Provide newPassword and/or newPin" });
+    return;
+  }
+  const [target] = await db.select().from(usersTable).where(eq(usersTable.id, id));
+  if (!target) {
+    res.status(404).json({ error: "Not Found", message: "User not found" });
+    return;
+  }
+  const updates: any = {};
+  if (newPassword) updates.passwordHash = hashPassword(newPassword);
+  if (newPin !== undefined) updates.pin = newPin;
+  await db.update(usersTable).set(updates).where(eq(usersTable.id, id));
+  const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  await logEvent({
+    action: "CREDENTIALS_RESET",
+    performedBy: req.userId,
+    performedByName: admin?.fullName,
+    target: `user:${id}`,
+    details: { username: target.username, role: target.role, changedPassword: !!newPassword, changedPin: !!newPin },
+    ipAddress: req.ip,
+  });
+  res.json({ message: `Credentials updated for ${target.fullName}` });
 });
 
 export default router;

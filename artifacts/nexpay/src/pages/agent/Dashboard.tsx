@@ -1,24 +1,166 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useCreateStudent, useDepositFunds, useWithdrawFunds, useListStudents } from "@workspace/api-client-react";
 import { GlassCard, NeonButton, NeonInput } from "@/components/ui/FuturisticElements";
-import { PlusCircle, ArrowDownCircle, ArrowUpCircle, Search } from "lucide-react";
+import { PlusCircle, ArrowDownCircle, ArrowUpCircle, Search, ScanLine, User } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/utils";
+import { Html5Qrcode } from "html5-qrcode";
+
+type TransactionMode = "deposit" | "withdraw";
+type StudentInfo = { id: number; fullName: string; studentId: string; balance: number; status: string; dailyLimit: number };
+
+function QRScanModal({
+  open,
+  onClose,
+  onStudentFound,
+  mode,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onStudentFound: (student: StudentInfo) => void;
+  mode: TransactionMode;
+}) {
+  const qrRef = useRef<Html5Qrcode | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [manualId, setManualId] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [error, setError] = useState("");
+  const { data: searchResults } = useListStudents({ search: searchInput || undefined });
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (!open) {
+      stopScanner();
+      setError("");
+      setManualId("");
+      setSearchInput("");
+      return;
+    }
+    setTimeout(startScanner, 300);
+  }, [open]);
+
+  const startScanner = async () => {
+    if (qrRef.current || scanning) return;
+    const el = document.getElementById("qr-reader-agent");
+    if (!el) return;
+    try {
+      const scanner = new Html5Qrcode("qr-reader-agent");
+      qrRef.current = scanner;
+      setScanning(true);
+      setError("");
+      await scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          handleQrCode(decodedText);
+        },
+        () => {}
+      );
+    } catch {
+      setError("Camera not available. Search for a student manually below.");
+      setScanning(false);
+    }
+  };
+
+  const stopScanner = async () => {
+    if (qrRef.current) {
+      try { await qrRef.current.stop(); } catch {}
+      qrRef.current = null;
+      setScanning(false);
+    }
+  };
+
+  const handleQrCode = async (qrCode: string) => {
+    await stopScanner();
+    try {
+      const res = await fetch(`/api/students/qr/${encodeURIComponent(qrCode)}`);
+      if (!res.ok) {
+        const err = await res.json();
+        setError(err.message || "Student not found");
+        setTimeout(startScanner, 1500);
+        return;
+      }
+      const student = await res.json();
+      onStudentFound(student);
+    } catch {
+      setError("Failed to look up student. Try again.");
+      setTimeout(startScanner, 1500);
+    }
+  };
+
+  const handleManualSearch = (student: StudentInfo) => {
+    stopScanner();
+    onStudentFound(student);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="bg-[#0A1128] border-white/10 text-white sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className={`font-display text-xl flex items-center gap-2 ${mode === 'deposit' ? 'text-emerald-400' : 'text-orange-400'}`}>
+            <ScanLine className="w-5 h-5" />
+            Scan Card to {mode === 'deposit' ? 'Deposit' : 'Withdraw'}
+          </DialogTitle>
+        </DialogHeader>
+        <p className="text-sm text-slate-400 mt-1 mb-4">Point camera at student's card QR code, or search below.</p>
+
+        <div id="qr-reader-agent" className="rounded-xl overflow-hidden bg-black/50 w-full" style={{ minHeight: 200 }} />
+
+        {error && (
+          <p className="text-rose-400 text-sm text-center mt-2">{error}</p>
+        )}
+
+        <div className="mt-4 border-t border-white/10 pt-4">
+          <p className="text-xs text-slate-500 uppercase tracking-widest mb-2">Or search by name / ID</p>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+            <input
+              type="text"
+              placeholder="Student name or ID..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="w-full bg-input border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white text-sm focus:outline-none focus:border-primary transition-all"
+            />
+          </div>
+          {searchInput && searchResults && searchResults.length > 0 && (
+            <div className="mt-2 space-y-1 max-h-40 overflow-y-auto">
+              {searchResults.slice(0, 5).map(s => (
+                <button
+                  key={s.id}
+                  onClick={() => handleManualSearch(s as any)}
+                  className="w-full text-left p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors flex items-center gap-3"
+                >
+                  <User className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm font-semibold text-white">{s.fullName}</p>
+                    <p className="text-xs text-slate-400 font-mono">{s.studentId} · {formatCurrency(s.balance)}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+          {searchInput && searchResults?.length === 0 && (
+            <p className="text-xs text-slate-500 mt-2 text-center">No students found.</p>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function AgentDashboard() {
-  const [activeModal, setActiveModal] = useState<"register" | "deposit" | "withdraw" | null>(null);
+  const [activeModal, setActiveModal] = useState<"register" | "scan-deposit" | "scan-withdraw" | "confirm-deposit" | "confirm-withdraw" | null>(null);
+  const [selectedStudent, setSelectedStudent] = useState<StudentInfo | null>(null);
   const [search, setSearch] = useState("");
-  
-  // Forms state
   const [regData, setRegData] = useState({ fullName: "", studentId: "", phone: "", dailyLimit: 50 });
-  const [transData, setTransData] = useState({ studentId: 0, amount: 0, pin: "" });
+  const [transData, setTransData] = useState({ amount: 0, pin: "" });
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  
+
   const { data: students } = useListStudents({ search: search || undefined });
   const createStudent = useCreateStudent();
   const deposit = useDepositFunds();
@@ -37,27 +179,37 @@ export default function AgentDashboard() {
     }
   };
 
+  const handleStudentFoundForScan = (student: StudentInfo, mode: TransactionMode) => {
+    setSelectedStudent(student);
+    setTransData({ amount: 0, pin: "" });
+    setActiveModal(mode === "deposit" ? "confirm-deposit" : "confirm-withdraw");
+  };
+
   const handleTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedStudent) return;
+    const isDeposit = activeModal === "confirm-deposit";
     try {
-      if (activeModal === "deposit") {
-        await deposit.mutateAsync({ data: { studentId: transData.studentId, amount: transData.amount } });
-        toast({ title: "Deposit Successful", description: `Added $${transData.amount} to account.` });
+      if (isDeposit) {
+        await deposit.mutateAsync({ data: { studentId: selectedStudent.id, amount: transData.amount } });
+        toast({ title: "Deposit Successful", description: `Added ${formatCurrency(transData.amount)} to ${selectedStudent.fullName}'s account.` });
       } else {
-        await withdraw.mutateAsync({ data: { studentId: transData.studentId, amount: transData.amount, pin: transData.pin } });
-        toast({ title: "Withdrawal Successful", description: `Deducted $${transData.amount} from account.` });
+        await withdraw.mutateAsync({ data: { studentId: selectedStudent.id, amount: transData.amount, pin: transData.pin } });
+        toast({ title: "Withdrawal Successful", description: `Deducted ${formatCurrency(transData.amount)} from ${selectedStudent.fullName}'s account.` });
       }
       setActiveModal(null);
-      setTransData({ studentId: 0, amount: 0, pin: "" });
+      setSelectedStudent(null);
+      setTransData({ amount: 0, pin: "" });
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Transaction Failed", description: e.message });
     }
   };
 
-  const openTransModal = (type: "deposit" | "withdraw", studentId: number) => {
-    setTransData({ ...transData, studentId, amount: 0, pin: "" });
-    setActiveModal(type);
+  const openTransFromCard = (mode: TransactionMode, student: StudentInfo) => {
+    setSelectedStudent(student);
+    setTransData({ amount: 0, pin: "" });
+    setActiveModal(mode === "deposit" ? "confirm-deposit" : "confirm-withdraw");
   };
 
   return (
@@ -66,11 +218,19 @@ export default function AgentDashboard() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h1 className="text-3xl font-display font-bold text-white">Agent Operations</h1>
-            <p className="text-muted-foreground mt-1">Manage student accounts and process manual funds.</p>
+            <p className="text-muted-foreground mt-1">Scan a student's card or search to process funds.</p>
           </div>
-          <NeonButton onClick={() => setActiveModal("register")}>
-            <PlusCircle size={18} /> Register Student
-          </NeonButton>
+          <div className="flex gap-2 flex-wrap">
+            <NeonButton variant="secondary" onClick={() => setActiveModal("scan-deposit")}>
+              <ScanLine size={18} /> Scan & Deposit
+            </NeonButton>
+            <NeonButton variant="danger" className="bg-orange-600/80 border-orange-500" onClick={() => setActiveModal("scan-withdraw")}>
+              <ScanLine size={18} /> Scan & Withdraw
+            </NeonButton>
+            <NeonButton onClick={() => setActiveModal("register")}>
+              <PlusCircle size={18} /> Register
+            </NeonButton>
+          </div>
         </div>
 
         <GlassCard className="p-6">
@@ -78,10 +238,10 @@ export default function AgentDashboard() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
             <input
               type="text"
-              placeholder="Search by name, ID or phone to process transactions..."
+              placeholder="Search by name, ID or phone..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-input border border-white/10 rounded-xl pl-11 pr-4 py-4 text-white text-lg focus:outline-none focus:border-primary transition-all glow-cyan focus:glow-cyan"
+              className="w-full bg-input border border-white/10 rounded-xl pl-11 pr-4 py-4 text-white text-lg focus:outline-none focus:border-primary transition-all"
             />
           </div>
 
@@ -97,26 +257,26 @@ export default function AgentDashboard() {
                     {student.status}
                   </div>
                 </div>
-                
+
                 <div className="py-4 my-2 border-y border-white/10">
                   <p className="text-sm text-slate-400">Current Balance</p>
                   <p className="text-2xl font-display font-black text-emerald-400">{formatCurrency(student.balance)}</p>
                 </div>
 
                 <div className="flex gap-2 mt-auto pt-2">
-                  <NeonButton 
-                    variant="secondary" 
-                    className="flex-1 px-2 py-2 text-sm" 
+                  <NeonButton
+                    variant="secondary"
+                    className="flex-1 px-2 py-2 text-sm"
                     disabled={student.status !== 'active'}
-                    onClick={() => openTransModal("deposit", student.id)}
+                    onClick={() => openTransFromCard("deposit", student as any)}
                   >
                     <ArrowDownCircle size={16} /> Deposit
                   </NeonButton>
-                  <NeonButton 
-                    variant="danger" 
-                    className="flex-1 px-2 py-2 text-sm bg-rose-600 border-rose-500 glow-none" 
+                  <NeonButton
+                    variant="danger"
+                    className="flex-1 px-2 py-2 text-sm bg-rose-600 border-rose-500 glow-none"
                     disabled={student.status !== 'active'}
-                    onClick={() => openTransModal("withdraw", student.id)}
+                    onClick={() => openTransFromCard("withdraw", student as any)}
                   >
                     <ArrowUpCircle size={16} /> Withdraw
                   </NeonButton>
@@ -131,6 +291,20 @@ export default function AgentDashboard() {
             )}
           </div>
         </GlassCard>
+
+        {/* QR Scan Modals */}
+        <QRScanModal
+          open={activeModal === "scan-deposit"}
+          onClose={() => setActiveModal(null)}
+          mode="deposit"
+          onStudentFound={(s) => handleStudentFoundForScan(s, "deposit")}
+        />
+        <QRScanModal
+          open={activeModal === "scan-withdraw"}
+          onClose={() => setActiveModal(null)}
+          mode="withdraw"
+          onStudentFound={(s) => handleStudentFoundForScan(s, "withdraw")}
+        />
 
         {/* Register Dialog */}
         <Dialog open={activeModal === "register"} onOpenChange={(open) => !open && setActiveModal(null)}>
@@ -149,33 +323,57 @@ export default function AgentDashboard() {
           </DialogContent>
         </Dialog>
 
-        {/* Deposit/Withdraw Dialog */}
-        <Dialog open={activeModal === "deposit" || activeModal === "withdraw"} onOpenChange={(open) => !open && setActiveModal(null)}>
+        {/* Confirm Deposit/Withdraw Dialog */}
+        <Dialog
+          open={activeModal === "confirm-deposit" || activeModal === "confirm-withdraw"}
+          onOpenChange={(open) => { if (!open) { setActiveModal(null); setSelectedStudent(null); } }}
+        >
           <DialogContent className="bg-[#0A1128] border-white/10 text-white sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className={`font-display text-xl ${activeModal === 'deposit' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                {activeModal === 'deposit' ? 'Deposit Funds' : 'Withdraw Funds'}
+              <DialogTitle className={`font-display text-xl ${activeModal === 'confirm-deposit' ? 'text-emerald-400' : 'text-orange-400'}`}>
+                {activeModal === 'confirm-deposit' ? 'Deposit Funds' : 'Withdraw Funds'}
               </DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleTransaction} className="space-y-4 mt-4">
+
+            {selectedStudent && (
+              <div className="my-4 p-4 bg-white/5 rounded-xl border border-white/10 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-bold text-white flex-shrink-0">
+                  {selectedStudent.fullName.charAt(0)}
+                </div>
+                <div>
+                  <p className="font-bold text-white">{selectedStudent.fullName}</p>
+                  <p className="text-xs text-slate-400 font-mono">ID: {selectedStudent.studentId}</p>
+                  <p className="text-sm font-semibold text-emerald-400 mt-0.5">Balance: {formatCurrency(selectedStudent.balance)}</p>
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleTransaction} className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-slate-400 mb-1 block">Amount ($)</label>
                 <NeonInput type="number" required min={1} step="0.01" value={transData.amount || ''} onChange={e => setTransData({...transData, amount: Number(e.target.value)})} />
               </div>
-              {activeModal === "withdraw" && (
+              {activeModal === "confirm-withdraw" && (
                 <div>
                   <label className="text-xs font-semibold text-slate-400 mb-1 block">Your Agent PIN</label>
                   <NeonInput type="password" required maxLength={4} placeholder="****" value={transData.pin} onChange={e => setTransData({...transData, pin: e.target.value})} />
                 </div>
               )}
-              <div className="pt-4">
-                <NeonButton 
-                  type="submit" 
-                  className="w-full" 
-                  variant={activeModal === "deposit" ? "primary" : "danger"}
-                  isLoading={activeModal === "deposit" ? deposit.isPending : withdraw.isPending}
+              <div className="pt-4 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => { setActiveModal(null); setSelectedStudent(null); }}
+                  className="flex-1 px-4 py-3 rounded-xl border border-white/10 text-slate-400 hover:bg-white/5 transition-colors text-sm"
                 >
-                  Confirm {activeModal === "deposit" ? "Deposit" : "Withdrawal"}
+                  Cancel
+                </button>
+                <NeonButton
+                  type="submit"
+                  className="flex-1"
+                  variant={activeModal === "confirm-deposit" ? "primary" : "danger"}
+                  isLoading={activeModal === "confirm-deposit" ? deposit.isPending : withdraw.isPending}
+                >
+                  Confirm {activeModal === "confirm-deposit" ? "Deposit" : "Withdrawal"}
                 </NeonButton>
               </div>
             </form>

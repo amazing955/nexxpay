@@ -5,6 +5,7 @@
  * NexPay Student Digital Wallet API
  * OpenAPI spec version: 0.1.0
  */
+import type { ListTransactionsPeriod } from "./listTransactionsPeriod";
 import type { ListTransactionsType } from "./listTransactionsType";
 
 export type ListTransactionsParams = {
@@ -12,5 +13,6 @@ export type ListTransactionsParams = {
   type?: ListTransactionsType;
   startDate?: string;
   endDate?: string;
+  period?: ListTransactionsPeriod;
   limit?: number;
 };

@@ -13,6 +13,7 @@ import AdminStudents from "./pages/admin/Students";
 import AdminUsers from "./pages/admin/Users";
 import AdminTransactions from "./pages/admin/Transactions";
 import AdminReports from "./pages/admin/Reports";
+import AdminSystemLogs from "./pages/admin/SystemLogs";
 import AgentDashboard from "./pages/agent/Dashboard";
 import SellerPOS from "./pages/seller/POS";
 
@@ -62,20 +63,21 @@ function Router() {
     <Switch>
       <Route path="/" component={Welcome} />
       <Route path="/login" component={Login} />
-      
+
       {/* Admin Routes */}
       <Route path="/admin" component={() => <ProtectedRoute component={AdminDashboard} role="admin" />} />
       <Route path="/admin/students" component={() => <ProtectedRoute component={AdminStudents} role="admin" />} />
       <Route path="/admin/users" component={() => <ProtectedRoute component={AdminUsers} role="admin" />} />
       <Route path="/admin/transactions" component={() => <ProtectedRoute component={AdminTransactions} role="admin" />} />
       <Route path="/admin/reports" component={() => <ProtectedRoute component={AdminReports} role="admin" />} />
-      
+      <Route path="/admin/logs" component={() => <ProtectedRoute component={AdminSystemLogs} role="admin" />} />
+
       {/* Agent Route */}
       <Route path="/agent" component={() => <ProtectedRoute component={AgentDashboard} role="agent" />} />
-      
+
       {/* Seller Route */}
       <Route path="/seller" component={() => <ProtectedRoute component={SellerPOS} role="seller" />} />
-      
+
       <Route component={NotFound} />
     </Switch>
   );

@@ -209,6 +209,22 @@ export interface ReportData {
   totalPayments: number;
 }
 
+export interface SystemLog {
+  id: number;
+  action: string;
+  performedBy?: number;
+  performedByName?: string;
+  target?: string;
+  details?: string;
+  ipAddress?: string;
+  createdAt: string;
+}
+
+export interface ResetCredentialsRequest {
+  newPassword?: string;
+  newPin?: string;
+}
+
 export type ListUsersParams = {
   role?: ListUsersRole;
   search?: string;
@@ -249,6 +265,7 @@ export type ListTransactionsParams = {
   type?: ListTransactionsType;
   startDate?: string;
   endDate?: string;
+  period?: ListTransactionsPeriod;
   limit?: number;
 };
 
@@ -259,6 +276,15 @@ export const ListTransactionsType = {
   deposit: "deposit",
   withdraw: "withdraw",
   payment: "payment",
+} as const;
+
+export type ListTransactionsPeriod =
+  (typeof ListTransactionsPeriod)[keyof typeof ListTransactionsPeriod];
+
+export const ListTransactionsPeriod = {
+  today: "today",
+  week: "week",
+  month: "month",
 } as const;
 
 export type GetReportParams = {
@@ -273,3 +299,8 @@ export const GetReportPeriod = {
   weekly: "weekly",
   monthly: "monthly",
 } as const;
+
+export type GetSystemLogsParams = {
+  limit?: number;
+  action?: string;
+};

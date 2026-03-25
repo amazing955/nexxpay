@@ -23,6 +23,7 @@ import type {
   DepositRequest,
   ErrorResponse,
   GetReportParams,
+  GetSystemLogsParams,
   HealthStatus,
   ListStudentsParams,
   ListTransactionsParams,
@@ -32,7 +33,9 @@ import type {
   MessageResponse,
   PaymentRequest,
   ReportData,
+  ResetCredentialsRequest,
   Student,
+  SystemLog,
   Transaction,
   TransactionResult,
   UpdateStatusRequest,
@@ -1922,3 +1925,184 @@ export function useGetReport<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get system activity logs (admin only)
+ */
+export const getGetSystemLogsUrl = (params?: GetSystemLogsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/admin/logs?${stringifiedParams}`
+    : `/api/admin/logs`;
+};
+
+export const getSystemLogs = async (
+  params?: GetSystemLogsParams,
+  options?: RequestInit,
+): Promise<SystemLog[]> => {
+  return customFetch<SystemLog[]>(getGetSystemLogsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSystemLogsQueryKey = (params?: GetSystemLogsParams) => {
+  return [`/api/admin/logs`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetSystemLogsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSystemLogs>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetSystemLogsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSystemLogs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSystemLogsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSystemLogs>>> = ({
+    signal,
+  }) => getSystemLogs(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSystemLogs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSystemLogsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSystemLogs>>
+>;
+export type GetSystemLogsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get system activity logs (admin only)
+ */
+
+export function useGetSystemLogs<
+  TData = Awaited<ReturnType<typeof getSystemLogs>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetSystemLogsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSystemLogs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSystemLogsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Reset password and/or PIN for an agent or seller (admin only)
+ */
+export const getResetCredentialsUrl = (id: number) => {
+  return `/api/users/${id}/reset-credentials`;
+};
+
+export const resetCredentials = async (
+  id: number,
+  resetCredentialsRequest: ResetCredentialsRequest,
+  options?: RequestInit,
+): Promise<MessageResponse> => {
+  return customFetch<MessageResponse>(getResetCredentialsUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(resetCredentialsRequest),
+  });
+};
+
+export const getResetCredentialsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetCredentials>>,
+    TError,
+    { id: number; data: BodyType<ResetCredentialsRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resetCredentials>>,
+  TError,
+  { id: number; data: BodyType<ResetCredentialsRequest> },
+  TContext
+> => {
+  const mutationKey = ["resetCredentials"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resetCredentials>>,
+    { id: number; data: BodyType<ResetCredentialsRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return resetCredentials(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResetCredentialsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof resetCredentials>>
+>;
+export type ResetCredentialsMutationBody = BodyType<ResetCredentialsRequest>;
+export type ResetCredentialsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Reset password and/or PIN for an agent or seller (admin only)
+ */
+export const useResetCredentials = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetCredentials>>,
+    TError,
+    { id: number; data: BodyType<ResetCredentialsRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof resetCredentials>>,
+  TError,
+  { id: number; data: BodyType<ResetCredentialsRequest> },
+  TContext
+> => {
+  return useMutation(getResetCredentialsMutationOptions(options));
+};

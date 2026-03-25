@@ -13,6 +13,7 @@ import {
   Hexagon,
   Menu,
   X,
+  ScrollText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -48,6 +49,7 @@ export function SidebarLayout({
       { href: "/admin/users", label: "Staff Users", icon: Users },
       { href: "/admin/transactions", label: "Transactions", icon: ArrowLeftRight },
       { href: "/admin/reports", label: "Reports", icon: BarChart3 },
+      { href: "/admin/logs", label: "System Logs", icon: ScrollText },
     ],
     agent: [
       { href: "/agent", label: "Dashboard", icon: Wallet },

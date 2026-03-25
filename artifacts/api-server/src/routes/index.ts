@@ -5,6 +5,7 @@ import usersRouter from "./users.js";
 import studentsRouter from "./students.js";
 import transactionsRouter from "./transactions.js";
 import dashboardRouter from "./dashboard.js";
+import adminRouter from "./admin.js";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use("/users", usersRouter);
 router.use("/students", studentsRouter);
 router.use("/transactions", transactionsRouter);
 router.use("/dashboard", dashboardRouter);
+router.use("/admin", adminRouter);
 
 export default router;
