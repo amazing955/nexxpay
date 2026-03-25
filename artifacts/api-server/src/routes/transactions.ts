@@ -119,7 +119,7 @@ router.post("/deposit", requireAuth(["admin", "agent"]), async (req: AuthRequest
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, user?.fullName || ""),
     newBalance: balanceAfter,
-    message: `Deposit of $${amount} successful`,
+    message: `Deposit of UGX ${amount} successful`,
   });
 });
 
@@ -171,7 +171,7 @@ router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthReques
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, performer?.fullName || ""),
     newBalance: balanceAfter,
-    message: `Withdrawal of $${amount} successful`,
+    message: `Withdrawal of UGX ${amount} successful`,
   });
 });
 
@@ -198,7 +198,7 @@ router.post("/payment", requireAuth(["admin", "seller"]), async (req: AuthReques
   const dailyLimit = parseFloat(student.dailyLimit || "500");
   const payAmount = parseFloat(amount.toString());
   if (dailySpent + payAmount > dailyLimit) {
-    res.status(400).json({ error: "Bad Request", message: `Daily spending limit of $${dailyLimit} would be exceeded` });
+    res.status(400).json({ error: "Bad Request", message: `Daily spending limit of UGX ${dailyLimit} would be exceeded` });
     return;
   }
   const balanceBefore = parseFloat(student.balance);
@@ -233,7 +233,7 @@ router.post("/payment", requireAuth(["admin", "seller"]), async (req: AuthReques
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, user?.fullName || ""),
     newBalance: balanceAfter,
-    message: `Payment of $${amount} successful`,
+    message: `Payment of UGX ${amount} successful`,
   });
 });
 

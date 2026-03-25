@@ -155,7 +155,7 @@ export default function AgentDashboard() {
   const [activeModal, setActiveModal] = useState<"register" | "scan-deposit" | "scan-withdraw" | "confirm-deposit" | "confirm-withdraw" | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<StudentInfo | null>(null);
   const [search, setSearch] = useState("");
-  const [regData, setRegData] = useState({ fullName: "", studentId: "", phone: "", dailyLimit: 50 });
+  const [regData, setRegData] = useState({ fullName: "", studentId: "", phone: "", dailyLimit: 50000 });
   const [transData, setTransData] = useState({ amount: 0, pin: "" });
 
   const queryClient = useQueryClient();
@@ -315,7 +315,7 @@ export default function AgentDashboard() {
               <NeonInput required placeholder="Student ID (Roll No.)" value={regData.studentId} onChange={e => setRegData({...regData, studentId: e.target.value})} />
               <NeonInput required placeholder="Phone Number" value={regData.phone} onChange={e => setRegData({...regData, phone: e.target.value})} />
               <div>
-                <label className="text-xs text-slate-400 mb-1 block">Daily Spending Limit ($)</label>
+                <label className="text-xs text-slate-400 mb-1 block">Daily Spending Limit (UGX)</label>
                 <NeonInput type="number" required min={1} value={regData.dailyLimit} onChange={e => setRegData({...regData, dailyLimit: Number(e.target.value)})} />
               </div>
               <NeonButton type="submit" className="w-full" isLoading={createStudent.isPending}>Register Card</NeonButton>
@@ -350,7 +350,7 @@ export default function AgentDashboard() {
 
             <form onSubmit={handleTransaction} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-slate-400 mb-1 block">Amount ($)</label>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Amount (UGX)</label>
                 <NeonInput type="number" required min={1} step="0.01" value={transData.amount || ''} onChange={e => setTransData({...transData, amount: Number(e.target.value)})} />
               </div>
               {activeModal === "confirm-withdraw" && (

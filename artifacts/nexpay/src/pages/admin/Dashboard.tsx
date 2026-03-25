@@ -1,7 +1,7 @@
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useGetDashboardStats } from "@workspace/api-client-react";
 import { GlassCard } from "@/components/ui/FuturisticElements";
-import { Users, GraduationCap, ArrowLeftRight, DollarSign } from "lucide-react";
+import { Users, GraduationCap, ArrowLeftRight, Banknote } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -19,7 +19,7 @@ export default function AdminDashboard() {
   }
 
   const statCards = [
-    { label: "Total Balance", value: formatCurrency(stats.totalBalance), icon: DollarSign, color: "text-emerald-400" },
+    { label: "Total Balance", value: formatCurrency(stats.totalBalance), icon: Banknote, color: "text-emerald-400" },
     { label: "Today's Volume", value: formatCurrency(stats.todayVolume), icon: ArrowLeftRight, color: "text-primary" },
     { label: "Total Students", value: stats.totalStudents, icon: GraduationCap, color: "text-secondary" },
     { label: "Total Staff", value: stats.totalUsers, icon: Users, color: "text-amber-400" },

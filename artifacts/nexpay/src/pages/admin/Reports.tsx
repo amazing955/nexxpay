@@ -70,7 +70,7 @@ export default function Reports() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
                   <XAxis dataKey="label" stroke="#64748b" tick={{fill: '#64748b'}} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#64748b" tick={{fill: '#64748b'}} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val}`} />
+                  <YAxis stroke="#64748b" tick={{fill: '#64748b'}} tickLine={false} axisLine={false} tickFormatter={(val) => `UGX ${Number(val).toLocaleString()}`} />
                   <Tooltip 
                     contentStyle={{ backgroundColor: 'hsl(222, 54%, 8%)', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '12px' }}
                     itemStyle={{ color: '#fff' }}
