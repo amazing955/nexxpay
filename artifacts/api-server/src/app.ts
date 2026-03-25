@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
@@ -25,9 +25,34 @@ app.use(
     },
   }),
 );
+
 app.use(cors());
-app.use(express.json());
+
+// Parse JSON bodies — also handles requests where Content-Type is missing/wrong
+app.use(express.json({ type: "*/*" }));
 app.use(express.urlencoded({ extended: true }));
+
+// Fallback: if body didn't parse (e.g. came in as plain text), try manually
+app.use((req: Request, _res: Response, next: NextFunction) => {
+  if (req.body === undefined && (req.method === "POST" || req.method === "PUT" || req.method === "PATCH")) {
+    let raw = "";
+    req.on("data", (chunk) => { raw += chunk.toString(); });
+    req.on("end", () => {
+      if (raw) {
+        try {
+          req.body = JSON.parse(raw);
+        } catch {
+          req.body = {};
+        }
+      } else {
+        req.body = {};
+      }
+      next();
+    });
+  } else {
+    next();
+  }
+});
 
 app.use("/api", router);
 

@@ -1,36 +1,52 @@
-import { createHash, randomBytes } from "crypto";
+import { createHash, createHmac, timingSafeEqual } from "crypto";
+
+const SECRET = process.env.SESSION_SECRET || "nexpay_secret_key_v1_change_in_production";
 
 export function hashPassword(password: string): string {
   const salt = "nexpay_salt_v1";
   return createHash("sha256").update(password + salt).digest("hex");
 }
 
-export function generateToken(): string {
-  return randomBytes(32).toString("hex");
+function sign(payload: string): string {
+  return createHmac("sha256", SECRET).update(payload).digest("hex");
 }
 
-const tokenStore = new Map<string, { userId: number; role: string; expires: number }>();
-
 export function createSession(userId: number, role: string): string {
-  const token = generateToken();
-  tokenStore.set(token, {
-    userId,
-    role,
-    expires: Date.now() + 24 * 60 * 60 * 1000,
-  });
-  return token;
+  const exp = Date.now() + 24 * 60 * 60 * 1000;
+  const payload = Buffer.from(JSON.stringify({ userId, role, exp })).toString("base64url");
+  const sig = sign(payload);
+  return `${payload}.${sig}`;
 }
 
 export function validateSession(token: string): { userId: number; role: string } | null {
-  const session = tokenStore.get(token);
-  if (!session) return null;
-  if (session.expires < Date.now()) {
-    tokenStore.delete(token);
+  if (!token) return null;
+  const dotIndex = token.lastIndexOf(".");
+  if (dotIndex === -1) return null;
+
+  const payload = token.slice(0, dotIndex);
+  const sig = token.slice(dotIndex + 1);
+  const expectedSig = sign(payload);
+
+  try {
+    if (!timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(expectedSig, "hex"))) {
+      return null;
+    }
+  } catch {
     return null;
   }
-  return { userId: session.userId, role: session.role };
+
+  let data: { userId: number; role: string; exp: number };
+  try {
+    data = JSON.parse(Buffer.from(payload, "base64url").toString());
+  } catch {
+    return null;
+  }
+
+  if (!data.exp || data.exp < Date.now()) return null;
+  return { userId: data.userId, role: data.role };
 }
 
-export function destroySession(token: string): void {
-  tokenStore.delete(token);
+export function destroySession(_token: string): void {
+  // Stateless tokens — nothing to destroy server-side.
+  // Client clears the token from localStorage.
 }
