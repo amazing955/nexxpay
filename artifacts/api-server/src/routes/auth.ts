@@ -42,6 +42,7 @@ router.post("/login", async (req, res) => {
       fullName: user.fullName,
       role: user.role,
       status: user.status,
+      balance: parseFloat(user.balance || "0"),
       createdAt: user.createdAt.toISOString(),
     },
     token,
@@ -68,6 +69,7 @@ router.get("/me", requireAuth(), async (req: AuthRequest, res) => {
     fullName: user.fullName,
     role: user.role,
     status: user.status,
+    balance: parseFloat(user.balance || "0"),
     createdAt: user.createdAt.toISOString(),
   });
 });

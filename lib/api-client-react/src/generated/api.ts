@@ -22,6 +22,8 @@ import type {
   DashboardStats,
   DepositRequest,
   ErrorResponse,
+  FundAgentRequest,
+  FundAgentResponse,
   GetReportParams,
   GetSystemLogsParams,
   HealthStatus,
@@ -43,6 +45,7 @@ import type {
   UpdateUserRequest,
   User,
   WithdrawRequest,
+  WithdrawSellerRequest,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -2019,6 +2022,178 @@ export function useGetSystemLogs<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Add funds to an agent's wallet balance (admin only)
+ */
+export const getFundAgentUrl = () => {
+  return `/api/admin/fund-agent`;
+};
+
+export const fundAgent = async (
+  fundAgentRequest: FundAgentRequest,
+  options?: RequestInit,
+): Promise<FundAgentResponse> => {
+  return customFetch<FundAgentResponse>(getFundAgentUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(fundAgentRequest),
+  });
+};
+
+export const getFundAgentMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof fundAgent>>,
+    TError,
+    { data: BodyType<FundAgentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof fundAgent>>,
+  TError,
+  { data: BodyType<FundAgentRequest> },
+  TContext
+> => {
+  const mutationKey = ["fundAgent"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof fundAgent>>,
+    { data: BodyType<FundAgentRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return fundAgent(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type FundAgentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof fundAgent>>
+>;
+export type FundAgentMutationBody = BodyType<FundAgentRequest>;
+export type FundAgentMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Add funds to an agent's wallet balance (admin only)
+ */
+export const useFundAgent = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof fundAgent>>,
+    TError,
+    { data: BodyType<FundAgentRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof fundAgent>>,
+  TError,
+  { data: BodyType<FundAgentRequest> },
+  TContext
+> => {
+  return useMutation(getFundAgentMutationOptions(options));
+};
+
+/**
+ * @summary Withdraw funds from a seller wallet (agent only, requires PIN)
+ */
+export const getWithdrawSellerFundsUrl = () => {
+  return `/api/transactions/withdraw-seller`;
+};
+
+export const withdrawSellerFunds = async (
+  withdrawSellerRequest: WithdrawSellerRequest,
+  options?: RequestInit,
+): Promise<FundAgentResponse> => {
+  return customFetch<FundAgentResponse>(getWithdrawSellerFundsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(withdrawSellerRequest),
+  });
+};
+
+export const getWithdrawSellerFundsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof withdrawSellerFunds>>,
+    TError,
+    { data: BodyType<WithdrawSellerRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof withdrawSellerFunds>>,
+  TError,
+  { data: BodyType<WithdrawSellerRequest> },
+  TContext
+> => {
+  const mutationKey = ["withdrawSellerFunds"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof withdrawSellerFunds>>,
+    { data: BodyType<WithdrawSellerRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return withdrawSellerFunds(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type WithdrawSellerFundsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof withdrawSellerFunds>>
+>;
+export type WithdrawSellerFundsMutationBody = BodyType<WithdrawSellerRequest>;
+export type WithdrawSellerFundsMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Withdraw funds from a seller wallet (agent only, requires PIN)
+ */
+export const useWithdrawSellerFunds = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof withdrawSellerFunds>>,
+    TError,
+    { data: BodyType<WithdrawSellerRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof withdrawSellerFunds>>,
+  TError,
+  { data: BodyType<WithdrawSellerRequest> },
+  TContext
+> => {
+  return useMutation(getWithdrawSellerFundsMutationOptions(options));
+};
 
 /**
  * @summary Reset password and/or PIN for an agent or seller (admin only)

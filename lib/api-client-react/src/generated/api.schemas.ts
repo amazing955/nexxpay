@@ -44,6 +44,7 @@ export interface User {
   fullName: string;
   role: UserRole;
   status: UserStatus;
+  balance: number;
   createdAt: string;
 }
 
@@ -223,6 +224,25 @@ export interface SystemLog {
 export interface ResetCredentialsRequest {
   newPassword?: string;
   newPin?: string;
+}
+
+export interface FundAgentRequest {
+  agentId: number;
+  amount: number;
+  note?: string;
+}
+
+export interface FundAgentResponse {
+  message: string;
+  agentId: number;
+  newBalance: number;
+}
+
+export interface WithdrawSellerRequest {
+  sellerId: number;
+  amount: number;
+  pin: string;
+  note?: string;
 }
 
 export type ListUsersParams = {

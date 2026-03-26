@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, pgEnum, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -13,6 +13,7 @@ export const usersTable = pgTable("users", {
   role: roleEnum("role").notNull(),
   status: statusEnum("status").notNull().default("active"),
   pin: text("pin"),
+  balance: numeric("balance").notNull().default("0"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

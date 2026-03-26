@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { db, systemLogsTable } from "@workspace/db";
+import { db, systemLogsTable, usersTable } from "@workspace/db";
 import { eq, desc, and, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
+import { logEvent } from "../lib/systemLog.js";
 
 const router = Router();
 
@@ -25,6 +26,40 @@ router.get("/logs", requireAuth(["admin"]), async (req: AuthRequest, res) => {
     ipAddress: l.ipAddress,
     createdAt: l.createdAt instanceof Date ? l.createdAt.toISOString() : l.createdAt,
   })));
+});
+
+router.post("/fund-agent", requireAuth(["admin"]), async (req: AuthRequest, res) => {
+  const { agentId, amount, note } = req.body;
+  if (!agentId || !amount || amount <= 0) {
+    res.status(400).json({ error: "Bad Request", message: "Invalid funding data" });
+    return;
+  }
+
+  const [agent] = await db.select().from(usersTable).where(eq(usersTable.id, parseInt(agentId)));
+  if (!agent || agent.role !== "agent") {
+    res.status(404).json({ error: "Not Found", message: "Agent not found" });
+    return;
+  }
+
+  const fundAmount = parseFloat(amount.toString());
+  const newBalance = parseFloat(agent.balance || "0") + fundAmount;
+  await db.update(usersTable).set({ balance: newBalance.toString() }).where(eq(usersTable.id, agent.id));
+
+  const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  await logEvent({
+    action: "DEPOSIT",
+    performedBy: req.userId,
+    performedByName: admin?.fullName,
+    target: `agent:${agentId}`,
+    details: { amount: fundAmount, agentName: agent.fullName, newBalance, note: note || "" },
+    ipAddress: req.ip,
+  });
+
+  res.json({
+    message: `Agent wallet funded with UGX ${fundAmount.toLocaleString()}`,
+    agentId: agent.id,
+    newBalance,
+  });
 });
 
 export default router;

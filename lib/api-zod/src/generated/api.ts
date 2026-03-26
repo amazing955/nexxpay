@@ -29,6 +29,7 @@ export const LoginResponse = zod.object({
     fullName: zod.string(),
     role: zod.enum(["admin", "agent", "seller"]),
     status: zod.enum(["active", "suspended"]),
+    balance: zod.number(),
     createdAt: zod.string(),
   }),
   token: zod.string(),
@@ -50,6 +51,7 @@ export const GetMeResponse = zod.object({
   fullName: zod.string(),
   role: zod.enum(["admin", "agent", "seller"]),
   status: zod.enum(["active", "suspended"]),
+  balance: zod.number(),
   createdAt: zod.string(),
 });
 
@@ -68,6 +70,7 @@ export const ListUsersResponseItem = zod.object({
   fullName: zod.string(),
   role: zod.enum(["admin", "agent", "seller"]),
   status: zod.enum(["active", "suspended"]),
+  balance: zod.number(),
   createdAt: zod.string(),
 });
 export const ListUsersResponse = zod.array(ListUsersResponseItem);
@@ -96,6 +99,7 @@ export const GetUserResponse = zod.object({
   fullName: zod.string(),
   role: zod.enum(["admin", "agent", "seller"]),
   status: zod.enum(["active", "suspended"]),
+  balance: zod.number(),
   createdAt: zod.string(),
 });
 
@@ -120,6 +124,7 @@ export const UpdateUserResponse = zod.object({
   fullName: zod.string(),
   role: zod.enum(["admin", "agent", "seller"]),
   status: zod.enum(["active", "suspended"]),
+  balance: zod.number(),
   createdAt: zod.string(),
 });
 
@@ -151,6 +156,7 @@ export const UpdateUserStatusResponse = zod.object({
   fullName: zod.string(),
   role: zod.enum(["admin", "agent", "seller"]),
   status: zod.enum(["active", "suspended"]),
+  balance: zod.number(),
   createdAt: zod.string(),
 });
 
@@ -413,6 +419,31 @@ export const GetSystemLogsResponseItem = zod.object({
   createdAt: zod.string(),
 });
 export const GetSystemLogsResponse = zod.array(GetSystemLogsResponseItem);
+
+/**
+ * @summary Add funds to an agent's wallet balance (admin only)
+ */
+export const FundAgentBody = zod.object({
+  agentId: zod.number(),
+  amount: zod.number(),
+  note: zod.string().optional(),
+});
+
+export const FundAgentResponse = zod.object({
+  message: zod.string(),
+  agentId: zod.number(),
+  newBalance: zod.number(),
+});
+
+/**
+ * @summary Withdraw funds from a seller wallet (agent only, requires PIN)
+ */
+export const WithdrawSellerFundsBody = zod.object({
+  sellerId: zod.number(),
+  amount: zod.number(),
+  pin: zod.string(),
+  note: zod.string().optional(),
+});
 
 /**
  * @summary Reset password and/or PIN for an agent or seller (admin only)

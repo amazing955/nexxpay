@@ -562,6 +562,68 @@ paths:
                 items:
                   $ref: "#/components/schemas/SystemLog"
 
+  /admin/fund-agent:
+    post:
+      operationId: fundAgent
+      tags: [users]
+      summary: Add funds to an agent's wallet balance (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FundAgentRequest"
+      responses:
+        "200":
+          description: Agent funded successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundAgentResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /transactions/withdraw-seller:
+    post:
+      operationId: withdrawSellerFunds
+      tags: [transactions]
+      summary: Withdraw funds from a seller wallet (agent only, requires PIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawSellerRequest"
+      responses:
+        "201":
+          description: Seller withdrawal successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundAgentResponse"
+        "400":
+          description: Insufficient funds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Invalid PIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /users/{id}/reset-credentials:
     patch:
       operationId: resetCredentials
@@ -645,9 +707,11 @@ components:
         status:
           type: string
           enum: [active, suspended]
+        balance:
+          type: number
         createdAt:
           type: string
-      required: [id, username, fullName, role, status, createdAt]
+      required: [id, username, fullName, role, status, balance, createdAt]
 
     CreateUserRequest:
       type: object
@@ -909,3 +973,38 @@ components:
           type: string
         newPin:
           type: string
+
+    FundAgentRequest:
+      type: object
+      properties:
+        agentId:
+          type: integer
+        amount:
+          type: number
+        note:
+          type: string
+      required: [agentId, amount]
+
+    FundAgentResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        agentId:
+          type: integer
+        newBalance:
+          type: number
+      required: [message, agentId, newBalance]
+
+    WithdrawSellerRequest:
+      type: object
+      properties:
+        sellerId:
+          type: integer
+        amount:
+          type: number
+        pin:
+          type: string
+        note:
+          type: string
+      required: [sellerId, amount, pin]

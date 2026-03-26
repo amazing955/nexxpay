@@ -14,6 +14,7 @@ function formatUser(user: any) {
     fullName: user.fullName,
     role: user.role,
     status: user.status,
+    balance: parseFloat(user.balance || "0"),
     createdAt: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
   };
 }

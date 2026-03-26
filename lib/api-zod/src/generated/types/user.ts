@@ -14,5 +14,6 @@ export interface User {
   fullName: string;
   role: UserRole;
   status: UserStatus;
+  balance: number;
   createdAt: string;
 }

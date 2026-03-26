@@ -1,19 +1,24 @@
 import { useState } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
-import { useListUsers, useCreateUser, useDeleteUser, useResetCredentials, CreateUserRequestRole } from "@workspace/api-client-react";
+import { useListUsers, useCreateUser, useDeleteUser, useResetCredentials, useFundAgent, CreateUserRequestRole } from "@workspace/api-client-react";
 import { GlassCard, Badge, NeonButton, NeonInput } from "@/components/ui/FuturisticElements";
-import { UserPlus, Trash2, KeyRound } from "lucide-react";
+import { UserPlus, Trash2, KeyRound, Wallet } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { formatCurrency } from "@/lib/utils";
 
 type ResetTarget = { id: number; fullName: string; role: string } | null;
+type FundTarget = { id: number; fullName: string; balance: number } | null;
 
 export default function Users() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<ResetTarget>(null);
+  const [fundTarget, setFundTarget] = useState<FundTarget>(null);
   const [formData, setFormData] = useState({ username: "", password: "", fullName: "", role: "agent" as CreateUserRequestRole, pin: "" });
   const [resetData, setResetData] = useState({ newPassword: "", newPin: "" });
+  const [fundAmount, setFundAmount] = useState<number>(0);
+  const [fundNote, setFundNote] = useState("");
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -22,6 +27,7 @@ export default function Users() {
   const createUser = useCreateUser();
   const deleteUser = useDeleteUser();
   const resetCredentials = useResetCredentials();
+  const fundAgent = useFundAgent();
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +76,24 @@ export default function Users() {
     }
   };
 
+  const handleFundAgent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fundTarget || !fundAmount || fundAmount <= 0) {
+      toast({ variant: "destructive", title: "Error", description: "Enter a valid amount." });
+      return;
+    }
+    try {
+      await fundAgent.mutateAsync({ data: { agentId: fundTarget.id, amount: fundAmount, note: fundNote || undefined } });
+      toast({ title: "Agent Funded", description: `Added ${formatCurrency(fundAmount)} to ${fundTarget.fullName}'s wallet.` });
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setFundTarget(null);
+      setFundAmount(0);
+      setFundNote("");
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Error", description: e.message });
+    }
+  };
+
   return (
     <SidebarLayout role="admin">
       <div className="space-y-8">
@@ -96,6 +120,7 @@ export default function Users() {
                     <th className="pb-4 pl-4">Name</th>
                     <th className="pb-4">Username</th>
                     <th className="pb-4">Role</th>
+                    <th className="pb-4">Wallet Balance</th>
                     <th className="pb-4">Status</th>
                     <th className="pb-4 text-right pr-4">Actions</th>
                   </tr>
@@ -111,11 +136,29 @@ export default function Users() {
                         </Badge>
                       </td>
                       <td className="py-4">
+                        {user.role !== 'admin' ? (
+                          <span className={`font-bold font-mono ${(user.balance ?? 0) > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>
+                            {formatCurrency(user.balance ?? 0)}
+                          </span>
+                        ) : (
+                          <span className="text-slate-600">—</span>
+                        )}
+                      </td>
+                      <td className="py-4">
                         <span className={`text-xs ${user.status === 'active' ? 'text-emerald-400' : 'text-rose-400'}`}>
                           • {user.status}
                         </span>
                       </td>
                       <td className="py-4 text-right pr-4 flex items-center justify-end gap-2">
+                        {user.role === 'agent' && (
+                          <button
+                            onClick={() => { setFundTarget({ id: user.id, fullName: user.fullName, balance: user.balance ?? 0 }); setFundAmount(0); setFundNote(""); }}
+                            className="p-2 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-lg text-emerald-400 transition-colors"
+                            title="Fund Agent Wallet"
+                          >
+                            <Wallet className="w-4 h-4" />
+                          </button>
+                        )}
                         {(user.role === 'agent' || user.role === 'seller') && (
                           <button
                             onClick={() => { setResetTarget(user); setResetData({ newPassword: "", newPin: "" }); }}
@@ -140,6 +183,53 @@ export default function Users() {
             </div>
           )}
         </GlassCard>
+
+        {/* Fund Agent Dialog */}
+        <Dialog open={!!fundTarget} onOpenChange={(open) => !open && setFundTarget(null)}>
+          <DialogContent className="bg-[#0A1128] border-white/10 text-white sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="font-display text-xl text-emerald-400 flex items-center gap-2">
+                <Wallet className="w-5 h-5" /> Fund Agent Wallet
+              </DialogTitle>
+            </DialogHeader>
+            {fundTarget && (
+              <div className="mt-2 mb-4 p-3 bg-white/5 rounded-xl border border-white/10">
+                <p className="font-semibold text-white">{fundTarget.fullName}</p>
+                <p className="text-xs text-slate-400">Current balance: <span className="text-emerald-400 font-bold">{formatCurrency(fundTarget.balance)}</span></p>
+              </div>
+            )}
+            <form onSubmit={handleFundAgent} className="space-y-4">
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Amount to Add (UGX)</label>
+                <NeonInput
+                  type="number"
+                  required
+                  min={1}
+                  placeholder="Enter amount..."
+                  value={fundAmount || ""}
+                  onChange={(e) => setFundAmount(Number(e.target.value))}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Note <span className="text-slate-500">(optional)</span></label>
+                <NeonInput
+                  placeholder="e.g. Weekly float..."
+                  value={fundNote}
+                  onChange={(e) => setFundNote(e.target.value)}
+                />
+              </div>
+              <div className="pt-2">
+                <NeonButton
+                  type="submit"
+                  className="w-full bg-emerald-600/80 border-emerald-500 hover:bg-emerald-500/80"
+                  isLoading={fundAgent.isPending}
+                >
+                  Add Funds to Wallet
+                </NeonButton>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {/* Create Dialog */}
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>

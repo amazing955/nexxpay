@@ -1,8 +1,7 @@
 import { Router } from "express";
 import { db, studentsTable, transactionsTable, usersTable } from "@workspace/db";
-import { eq, and, desc, SQL } from "drizzle-orm";
+import { eq, and, desc, sql, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
-import { hashPassword } from "../lib/auth.js";
 import { logEvent } from "../lib/systemLog.js";
 
 const router = Router();
@@ -58,7 +57,6 @@ router.get("/", requireAuth(["admin", "agent", "seller"]), async (req: AuthReque
     end.setHours(23, 59, 59, 999);
     filtered = filtered.filter(t => new Date(t.createdAt) <= end);
   }
-  // period-based filtering
   if (period) {
     const now = new Date();
     if (period === "today") {
@@ -86,6 +84,23 @@ router.post("/deposit", requireAuth(["admin", "agent"]), async (req: AuthRequest
     res.status(400).json({ error: "Bad Request", message: "Invalid deposit data" });
     return;
   }
+  const [performer] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  if (!performer) {
+    res.status(404).json({ error: "Not Found", message: "Agent not found" });
+    return;
+  }
+
+  const depositAmount = parseFloat(amount.toString());
+
+  // Agents must have sufficient balance to deposit
+  if (performer.role === "agent") {
+    const agentBalance = parseFloat(performer.balance || "0");
+    if (agentBalance < depositAmount) {
+      res.status(400).json({ error: "Bad Request", message: `Insufficient agent wallet balance. Available: UGX ${agentBalance.toLocaleString()}` });
+      return;
+    }
+  }
+
   const [student] = await db.select().from(studentsTable).where(eq(studentsTable.id, studentId));
   if (!student) {
     res.status(404).json({ error: "Not Found", message: "Student not found" });
@@ -95,31 +110,41 @@ router.post("/deposit", requireAuth(["admin", "agent"]), async (req: AuthRequest
     res.status(400).json({ error: "Bad Request", message: "Student account is suspended" });
     return;
   }
+
   const balanceBefore = parseFloat(student.balance);
-  const balanceAfter = balanceBefore + parseFloat(amount.toString());
+  const balanceAfter = balanceBefore + depositAmount;
+
   const [tx] = await db.insert(transactionsTable).values({
     studentId,
     type: "deposit",
-    amount: amount.toString(),
+    amount: depositAmount.toString(),
     balanceBefore: balanceBefore.toString(),
     balanceAfter: balanceAfter.toString(),
     performedBy: req.userId!,
     note: note || null,
   }).returning();
+
   await db.update(studentsTable).set({ balance: balanceAfter.toString() }).where(eq(studentsTable.id, studentId));
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+
+  // Deduct from agent wallet
+  if (performer.role === "agent") {
+    const newAgentBalance = parseFloat(performer.balance || "0") - depositAmount;
+    await db.update(usersTable).set({ balance: newAgentBalance.toString() }).where(eq(usersTable.id, req.userId!));
+  }
+
   await logEvent({
     action: "DEPOSIT",
     performedBy: req.userId,
-    performedByName: user?.fullName,
+    performedByName: performer?.fullName,
     target: `student:${studentId}`,
-    details: { amount, studentName: student.fullName, balanceAfter },
+    details: { amount: depositAmount, studentName: student.fullName, balanceAfter },
     ipAddress: req.ip,
   });
+
   res.status(201).json({
-    transaction: formatTx(tx, student.fullName, student.studentId, user?.fullName || ""),
+    transaction: formatTx(tx, student.fullName, student.studentId, performer?.fullName || ""),
     newBalance: balanceAfter,
-    message: `Deposit of UGX ${amount} successful`,
+    message: `Deposit of UGX ${depositAmount.toLocaleString()} successful`,
   });
 });
 
@@ -150,6 +175,7 @@ router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthReques
     return;
   }
   const balanceAfter = balanceBefore - withdrawAmount;
+
   const [tx] = await db.insert(transactionsTable).values({
     studentId,
     type: "withdraw",
@@ -159,7 +185,15 @@ router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthReques
     performedBy: req.userId!,
     note: note || null,
   }).returning();
+
   await db.update(studentsTable).set({ balance: balanceAfter.toString() }).where(eq(studentsTable.id, studentId));
+
+  // Credit agent wallet on withdrawal
+  if (performer.role === "agent") {
+    const newAgentBalance = parseFloat(performer.balance || "0") + withdrawAmount;
+    await db.update(usersTable).set({ balance: newAgentBalance.toString() }).where(eq(usersTable.id, req.userId!));
+  }
+
   await logEvent({
     action: "WITHDRAW",
     performedBy: req.userId,
@@ -168,10 +202,11 @@ router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthReques
     details: { amount: withdrawAmount, studentName: student.fullName, balanceAfter },
     ipAddress: req.ip,
   });
+
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, performer?.fullName || ""),
     newBalance: balanceAfter,
-    message: `Withdrawal of UGX ${amount} successful`,
+    message: `Withdrawal of UGX ${withdrawAmount.toLocaleString()} successful`,
   });
 });
 
@@ -195,10 +230,10 @@ router.post("/payment", requireAuth(["admin", "seller"]), async (req: AuthReques
   if (student.dailySpentDate !== today) {
     dailySpent = 0;
   }
-  const dailyLimit = parseFloat(student.dailyLimit || "500");
+  const dailyLimit = parseFloat(student.dailyLimit || "50000");
   const payAmount = parseFloat(amount.toString());
   if (dailySpent + payAmount > dailyLimit) {
-    res.status(400).json({ error: "Bad Request", message: `Daily spending limit of UGX ${dailyLimit} would be exceeded` });
+    res.status(400).json({ error: "Bad Request", message: `Daily spending limit of UGX ${dailyLimit.toLocaleString()} would be exceeded` });
     return;
   }
   const balanceBefore = parseFloat(student.balance);
@@ -207,6 +242,7 @@ router.post("/payment", requireAuth(["admin", "seller"]), async (req: AuthReques
     return;
   }
   const balanceAfter = balanceBefore - payAmount;
+
   const [tx] = await db.insert(transactionsTable).values({
     studentId,
     type: "payment",
@@ -216,24 +252,86 @@ router.post("/payment", requireAuth(["admin", "seller"]), async (req: AuthReques
     performedBy: req.userId!,
     note: note || null,
   }).returning();
+
   await db.update(studentsTable).set({
     balance: balanceAfter.toString(),
     dailySpent: (dailySpent + payAmount).toString(),
     dailySpentDate: today,
   }).where(eq(studentsTable.id, studentId));
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+
+  // Credit the seller's wallet
+  const [seller] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  if (seller && seller.role === "seller") {
+    const newSellerBalance = parseFloat(seller.balance || "0") + payAmount;
+    await db.update(usersTable).set({ balance: newSellerBalance.toString() }).where(eq(usersTable.id, req.userId!));
+  }
+
   await logEvent({
     action: "PAYMENT",
     performedBy: req.userId,
-    performedByName: user?.fullName,
+    performedByName: seller?.fullName,
     target: `student:${studentId}`,
     details: { amount: payAmount, studentName: student.fullName, balanceAfter },
     ipAddress: req.ip,
   });
+
   res.status(201).json({
-    transaction: formatTx(tx, student.fullName, student.studentId, user?.fullName || ""),
+    transaction: formatTx(tx, student.fullName, student.studentId, seller?.fullName || ""),
     newBalance: balanceAfter,
-    message: `Payment of UGX ${amount} successful`,
+    message: `Payment of UGX ${payAmount.toLocaleString()} successful`,
+  });
+});
+
+// Seller withdrawal by agent - deducts from seller wallet, credits agent wallet
+router.post("/withdraw-seller", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
+  const { sellerId, amount, pin, note } = req.body;
+  if (!sellerId || !amount || amount <= 0 || !pin) {
+    res.status(400).json({ error: "Bad Request", message: "Invalid withdrawal data" });
+    return;
+  }
+  const [performer] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  if (!performer || performer.pin !== pin) {
+    res.status(403).json({ error: "Forbidden", message: "Invalid PIN" });
+    return;
+  }
+  const [seller] = await db.select().from(usersTable).where(eq(usersTable.id, parseInt(sellerId)));
+  if (!seller || seller.role !== "seller") {
+    res.status(404).json({ error: "Not Found", message: "Seller not found" });
+    return;
+  }
+  if (seller.status === "suspended") {
+    res.status(400).json({ error: "Bad Request", message: "Seller account is suspended" });
+    return;
+  }
+  const sellerBalance = parseFloat(seller.balance || "0");
+  const withdrawAmount = parseFloat(amount.toString());
+  if (sellerBalance < withdrawAmount) {
+    res.status(400).json({ error: "Bad Request", message: "Insufficient seller balance" });
+    return;
+  }
+
+  const newSellerBalance = sellerBalance - withdrawAmount;
+  await db.update(usersTable).set({ balance: newSellerBalance.toString() }).where(eq(usersTable.id, seller.id));
+
+  // Credit agent wallet
+  if (performer.role === "agent") {
+    const newAgentBalance = parseFloat(performer.balance || "0") + withdrawAmount;
+    await db.update(usersTable).set({ balance: newAgentBalance.toString() }).where(eq(usersTable.id, req.userId!));
+  }
+
+  await logEvent({
+    action: "WITHDRAW",
+    performedBy: req.userId,
+    performedByName: performer.fullName,
+    target: `seller:${sellerId}`,
+    details: { amount: withdrawAmount, sellerName: seller.fullName, sellerNewBalance: newSellerBalance },
+    ipAddress: req.ip,
+  });
+
+  res.status(201).json({
+    message: `Seller withdrawal of UGX ${withdrawAmount.toLocaleString()} successful`,
+    agentId: req.userId,
+    newBalance: newSellerBalance,
   });
 });
 
