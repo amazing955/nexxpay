@@ -33,7 +33,11 @@ router.get("/", requireAuth(["admin", "agent", "school"]), async (req: AuthReque
   if (status) conditions.push(eq(studentsTable.status, status as any));
   if (req.userRole === "school") {
     const [schoolUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
-    if (schoolUser?.fullName) conditions.push(eq(studentsTable.schoolName, schoolUser.fullName));
+    if (!schoolUser?.fullName) {
+      res.json([]);
+      return;
+    }
+    conditions.push(eq(studentsTable.schoolName, schoolUser.fullName));
   } else if (schoolName) {
     conditions.push(eq(studentsTable.schoolName, schoolName));
   }
