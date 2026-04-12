@@ -35,7 +35,7 @@ export default defineConfig({
     runtimeErrorOverlay(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "icon-192.png", "icon-512.png"],
+      includeAssets: ["favicon-32.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png"],
       manifest: {
         name: "NexPay — School Wallet",
         short_name: "NexPay",
@@ -58,6 +58,11 @@ export default defineConfig({
             sizes: "512x512",
             type: "image/png",
             purpose: "any maskable",
+          },
+          {
+            src: `${basePath}apple-touch-icon.png`,
+            sizes: "180x180",
+            type: "image/png",
           },
         ],
       },
