@@ -3,6 +3,7 @@ import { db, studentsTable, transactionsTable, usersTable } from "@workspace/db"
 import { eq, and, desc, sql, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
+import { getDailyResetKey } from "../lib/dailyReset.js";
 
 const router = Router();
 
@@ -225,7 +226,7 @@ router.post("/payment", requireAuth(["admin", "seller"]), async (req: AuthReques
     res.status(400).json({ error: "Bad Request", message: "Student account is suspended" });
     return;
   }
-  const today = new Date().toISOString().split("T")[0];
+  const today = getDailyResetKey();
   let dailySpent = parseFloat(student.dailySpent || "0");
   if (student.dailySpentDate !== today) {
     dailySpent = 0;
