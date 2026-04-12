@@ -2,7 +2,7 @@ import { useState } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useListUsers, useCreateUser, useDeleteUser, useResetCredentials, useFundAgent, CreateUserRequestRole } from "@workspace/api-client-react";
 import { GlassCard, Badge, NeonButton, NeonInput } from "@/components/ui/FuturisticElements";
-import { UserPlus, Trash2, KeyRound, Wallet } from "lucide-react";
+import { UserPlus, Trash2, KeyRound, Wallet, Phone } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -15,7 +15,7 @@ export default function Users() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<ResetTarget>(null);
   const [fundTarget, setFundTarget] = useState<FundTarget>(null);
-  const [formData, setFormData] = useState({ username: "", password: "", fullName: "", role: "agent" as CreateUserRequestRole, pin: "" });
+  const [formData, setFormData] = useState({ username: "", password: "", fullName: "", role: "agent" as CreateUserRequestRole, pin: "", phone: "" });
   const [resetData, setResetData] = useState({ newPassword: "", newPin: "" });
   const [fundAmount, setFundAmount] = useState<number>(0);
   const [fundNote, setFundNote] = useState("");
@@ -36,7 +36,7 @@ export default function Users() {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       toast({ title: "Success", description: "Staff user created successfully." });
       setIsCreateOpen(false);
-      setFormData({ username: "", password: "", fullName: "", role: "agent", pin: "" });
+      setFormData({ username: "", password: "", fullName: "", role: "agent", pin: "", phone: "" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     }
@@ -119,6 +119,7 @@ export default function Users() {
                   <tr className="text-muted-foreground border-b border-white/5 text-sm uppercase tracking-wider font-semibold">
                     <th className="pb-4 pl-4">Name</th>
                     <th className="pb-4">Username</th>
+                    <th className="pb-4">Phone</th>
                     <th className="pb-4">Role</th>
                     <th className="pb-4">Wallet Balance</th>
                     <th className="pb-4">Status</th>
@@ -130,6 +131,16 @@ export default function Users() {
                     <tr key={user.id} className="hover:bg-white/5 transition-colors">
                       <td className="py-4 pl-4 font-semibold text-white">{user.fullName}</td>
                       <td className="py-4 text-slate-300 font-mono">{user.username}</td>
+                      <td className="py-4">
+                        {(user as any).phone ? (
+                          <span className="flex items-center gap-1.5 text-slate-300 font-mono text-xs">
+                            <Phone className="w-3 h-3 text-primary" />
+                            {(user as any).phone}
+                          </span>
+                        ) : (
+                          <span className="text-slate-600 text-xs">—</span>
+                        )}
+                      </td>
                       <td className="py-4">
                         <Badge variant={user.role === 'admin' ? 'warning' : user.role === 'agent' ? 'success' : 'neutral'}>
                           {user.role}
@@ -263,6 +274,20 @@ export default function Users() {
                 <label className="text-xs font-semibold text-slate-400 mb-1 block">Password</label>
                 <NeonInput type="password" required value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} />
               </div>
+              {(formData.role === 'agent' || formData.role === 'seller') && (
+                <div>
+                  <label className="text-xs font-semibold text-slate-400 mb-1 block">
+                    Phone Number <span className="text-rose-400">*</span>
+                  </label>
+                  <NeonInput
+                    type="tel"
+                    required
+                    placeholder="e.g. 0700123456"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                  />
+                </div>
+              )}
               {formData.role === 'agent' && (
                 <div>
                   <label className="text-xs font-semibold text-slate-400 mb-1 block">Agent PIN (Required for Withdrawals)</label>

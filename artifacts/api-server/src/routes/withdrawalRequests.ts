@@ -6,11 +6,12 @@ import { logEvent } from "../lib/systemLog.js";
 
 const router = Router();
 
-function formatRequest(r: any, userName?: string, processedByName?: string) {
+function formatRequest(r: any, userName?: string, processedByName?: string, userPhone?: string) {
   return {
     id: r.id,
     userId: r.userId,
     userName: userName || null,
+    userPhone: userPhone || null,
     amount: parseFloat(r.amount || "0"),
     note: r.note || null,
     status: r.status,
@@ -34,11 +35,15 @@ router.get("/", requireAuth(["admin", "agent", "seller"]), async (req: AuthReque
       : undefined
   ) : [];
   const allUsers = userIds.length > 0
-    ? await db.select({ id: usersTable.id, fullName: usersTable.fullName }).from(usersTable)
+    ? await db.select({ id: usersTable.id, fullName: usersTable.fullName, phone: usersTable.phone }).from(usersTable)
     : [];
-  const userMap = new Map(allUsers.map(u => [u.id, u.fullName]));
+  const userMap = new Map(allUsers.map(u => [u.id, u]));
 
-  res.json(rows.map(r => formatRequest(r, userMap.get(r.userId), r.processedBy ? userMap.get(r.processedBy) ?? null : null)));
+  res.json(rows.map(r => {
+    const requester = userMap.get(r.userId);
+    const processor = r.processedBy ? userMap.get(r.processedBy) : null;
+    return formatRequest(r, requester?.fullName, processor?.fullName ?? null, requester?.phone ?? undefined);
+  }));
 });
 
 router.post("/", requireAuth(["agent", "seller"]), async (req: AuthRequest, res) => {

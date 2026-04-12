@@ -13,4 +13,5 @@ export interface CreateUserRequest {
   fullName: string;
   role: CreateUserRequestRole;
   pin?: string;
+  phone?: string;
 }

@@ -31,6 +31,7 @@ export const LoginResponse = zod.object({
     status: zod.enum(["active", "suspended"]),
     balance: zod.number(),
     createdAt: zod.string(),
+    phone: zod.string().optional(),
   }),
   token: zod.string(),
 });
@@ -53,6 +54,7 @@ export const GetMeResponse = zod.object({
   status: zod.enum(["active", "suspended"]),
   balance: zod.number(),
   createdAt: zod.string(),
+  phone: zod.string().optional(),
 });
 
 /**
@@ -72,6 +74,7 @@ export const ListUsersResponseItem = zod.object({
   status: zod.enum(["active", "suspended"]),
   balance: zod.number(),
   createdAt: zod.string(),
+  phone: zod.string().optional(),
 });
 export const ListUsersResponse = zod.array(ListUsersResponseItem);
 
@@ -84,6 +87,7 @@ export const CreateUserBody = zod.object({
   fullName: zod.string(),
   role: zod.enum(["admin", "agent", "seller"]),
   pin: zod.string().optional(),
+  phone: zod.string().optional(),
 });
 
 /**
@@ -101,6 +105,7 @@ export const GetUserResponse = zod.object({
   status: zod.enum(["active", "suspended"]),
   balance: zod.number(),
   createdAt: zod.string(),
+  phone: zod.string().optional(),
 });
 
 /**
@@ -126,6 +131,7 @@ export const UpdateUserResponse = zod.object({
   status: zod.enum(["active", "suspended"]),
   balance: zod.number(),
   createdAt: zod.string(),
+  phone: zod.string().optional(),
 });
 
 /**
@@ -158,6 +164,7 @@ export const UpdateUserStatusResponse = zod.object({
   status: zod.enum(["active", "suspended"]),
   balance: zod.number(),
   createdAt: zod.string(),
+  phone: zod.string().optional(),
 });
 
 /**
@@ -442,6 +449,7 @@ export const ListWithdrawalRequestsResponseItem = zod.object({
   id: zod.number(),
   userId: zod.number(),
   userName: zod.string().optional(),
+  userPhone: zod.string().optional(),
   amount: zod.number(),
   note: zod.string().optional(),
   status: zod.enum(["pending", "approved", "rejected"]),
@@ -473,6 +481,7 @@ export const ApproveWithdrawalRequestResponse = zod.object({
   id: zod.number(),
   userId: zod.number(),
   userName: zod.string().optional(),
+  userPhone: zod.string().optional(),
   amount: zod.number(),
   note: zod.string().optional(),
   status: zod.enum(["pending", "approved", "rejected"]),
@@ -493,6 +502,7 @@ export const RejectWithdrawalRequestResponse = zod.object({
   id: zod.number(),
   userId: zod.number(),
   userName: zod.string().optional(),
+  userPhone: zod.string().optional(),
   amount: zod.number(),
   note: zod.string().optional(),
   status: zod.enum(["pending", "approved", "rejected"]),

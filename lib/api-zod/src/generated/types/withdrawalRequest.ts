@@ -11,6 +11,7 @@ export interface WithdrawalRequest {
   id: number;
   userId: number;
   userName?: string;
+  userPhone?: string;
   amount: number;
   note?: string;
   status: WithdrawalRequestStatus;

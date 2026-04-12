@@ -16,4 +16,5 @@ export interface User {
   status: UserStatus;
   balance: number;
   createdAt: string;
+  phone?: string;
 }

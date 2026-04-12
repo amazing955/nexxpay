@@ -6,7 +6,7 @@ import {
   useRejectWithdrawalRequest,
 } from "@workspace/api-client-react";
 import { GlassCard, Badge, NeonButton, MoneyDisplay } from "@/components/ui/FuturisticElements";
-import { CheckCircle, XCircle, Clock, Bell } from "lucide-react";
+import { CheckCircle, XCircle, Clock, Bell, Phone } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
@@ -114,6 +114,11 @@ export default function AdminWithdrawals() {
                         <p className="font-bold text-white text-lg">{req.userName ?? "Unknown"}</p>
                         <Badge variant="warning">Pending</Badge>
                       </div>
+                      {(req as any).userPhone && (
+                        <p className="text-sm text-primary flex items-center gap-1.5 mb-1 font-mono">
+                          <Phone className="w-3.5 h-3.5" /> {(req as any).userPhone}
+                        </p>
+                      )}
                       <MoneyDisplay amount={req.amount} className="text-amber-400" />
                       {req.note && <p className="text-sm text-slate-400 mt-1">Note: {req.note}</p>}
                       <p className="text-xs text-slate-500 mt-1">{format(new Date(req.createdAt), "MMM d, yyyy • h:mm a")}</p>
@@ -152,6 +157,7 @@ export default function AdminWithdrawals() {
                   <thead>
                     <tr className="text-muted-foreground border-b border-white/5 text-xs uppercase tracking-wider font-semibold">
                       <th className="pb-3 pt-4 pl-5">Requester</th>
+                      <th className="pb-3 pt-4">Phone</th>
                       <th className="pb-3 pt-4">Amount</th>
                       <th className="pb-3 pt-4">Status</th>
                       <th className="pb-3 pt-4">Processed By</th>
@@ -162,6 +168,11 @@ export default function AdminWithdrawals() {
                     {processed.map((req) => (
                       <tr key={req.id} className="hover:bg-white/5 transition-colors">
                         <td className="py-3 pl-5 font-semibold text-white">{req.userName ?? "—"}</td>
+                        <td className="py-3 text-primary font-mono text-xs">
+                          {(req as any).userPhone ? (
+                            <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{(req as any).userPhone}</span>
+                          ) : "—"}
+                        </td>
                         <td className="py-3 font-mono font-bold text-white">{formatCurrency(req.amount)}</td>
                         <td className="py-3">
                           <Badge variant={req.status === "approved" ? "success" : "danger"}>

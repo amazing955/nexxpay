@@ -46,6 +46,7 @@ export interface User {
   status: UserStatus;
   balance: number;
   createdAt: string;
+  phone?: string;
 }
 
 export interface LoginResponse {
@@ -68,6 +69,7 @@ export interface CreateUserRequest {
   fullName: string;
   role: CreateUserRequestRole;
   pin?: string;
+  phone?: string;
 }
 
 export type UpdateUserRequestRole =
@@ -258,6 +260,7 @@ export interface WithdrawalRequest {
   id: number;
   userId: number;
   userName?: string;
+  userPhone?: string;
   amount: number;
   note?: string;
   status: WithdrawalRequestStatus;

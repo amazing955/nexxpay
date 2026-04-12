@@ -15,6 +15,7 @@ function formatUser(user: any) {
     role: user.role,
     status: user.status,
     balance: parseFloat(user.balance || "0"),
+    phone: user.phone || null,
     createdAt: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
   };
 }
@@ -32,9 +33,13 @@ router.get("/", requireAuth(["admin"]), async (req: AuthRequest, res) => {
 });
 
 router.post("/", requireAuth(["admin"]), async (req: AuthRequest, res) => {
-  const { username, password, fullName, role, pin } = req.body;
+  const { username, password, fullName, role, pin, phone } = req.body;
   if (!username || !password || !fullName || !role) {
     res.status(400).json({ error: "Bad Request", message: "Missing required fields" });
+    return;
+  }
+  if ((role === "agent" || role === "seller") && !phone?.trim()) {
+    res.status(400).json({ error: "Bad Request", message: "Phone number is required for agents and sellers" });
     return;
   }
   const existing = await db.select().from(usersTable).where(eq(usersTable.username, username));
@@ -49,6 +54,7 @@ router.post("/", requireAuth(["admin"]), async (req: AuthRequest, res) => {
     role,
     status: "active",
     pin: pin || null,
+    phone: phone?.trim() || null,
   }).returning();
   const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
   await logEvent({

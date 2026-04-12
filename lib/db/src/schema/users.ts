@@ -13,6 +13,7 @@ export const usersTable = pgTable("users", {
   role: roleEnum("role").notNull(),
   status: statusEnum("status").notNull().default("active"),
   pin: text("pin"),
+  phone: text("phone"),
   balance: numeric("balance").notNull().default("0"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

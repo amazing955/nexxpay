@@ -800,6 +800,8 @@ components:
           type: number
         createdAt:
           type: string
+        phone:
+          type: string
       required: [id, username, fullName, role, status, balance, createdAt]
 
     CreateUserRequest:
@@ -815,6 +817,8 @@ components:
           type: string
           enum: [admin, agent, seller]
         pin:
+          type: string
+        phone:
           type: string
       required: [username, password, fullName, role]
 
@@ -1106,6 +1110,8 @@ components:
         userId:
           type: integer
         userName:
+          type: string
+        userPhone:
           type: string
         amount:
           type: number
