@@ -1,26 +1,49 @@
 import { useState } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
-import { useListStudents } from "@workspace/api-client-react";
+import { useListStudents, useUpdateStudentStatus } from "@workspace/api-client-react";
 import { GlassCard, Badge } from "@/components/ui/FuturisticElements";
 import { formatCurrency } from "@/lib/utils";
-import { Search, GraduationCap } from "lucide-react";
+import { Search, GraduationCap, ShieldOff, ShieldCheck } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function SchoolDashboard() {
   const [search, setSearch] = useState("");
+  const [loadingId, setLoadingId] = useState<number | null>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: students, isLoading } = useListStudents({ search });
+  const updateStatus = useUpdateStudentStatus();
 
   const total = students?.length ?? 0;
   const active = students?.filter((s) => s.status === "active").length ?? 0;
   const blocked = students?.filter((s) => s.status === "blocked").length ?? 0;
   const totalBalance = students?.reduce((s, st) => s + st.balance, 0) ?? 0;
 
+  const handleToggleStatus = async (studentId: number, current: string) => {
+    const next = current === "active" ? "blocked" : "active";
+    setLoadingId(studentId);
+    try {
+      await updateStatus.mutateAsync({ id: studentId, data: { status: next } });
+      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      toast({
+        title: next === "blocked" ? "Card Blocked" : "Card Activated",
+        description: `Student card has been ${next === "blocked" ? "blocked" : "unblocked"} successfully.`,
+      });
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Error", description: err.message });
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
   return (
     <SidebarLayout role="school">
       <div className="space-y-8">
         <div>
           <h1 className="text-3xl font-display font-bold text-white">School Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Monitor student wallets and activity at your school.</p>
+          <p className="text-muted-foreground mt-1">Monitor and manage student wallet cards at your school.</p>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -68,6 +91,7 @@ export default function SchoolDashboard() {
                     <th className="pb-4">Daily Spent</th>
                     <th className="pb-4">Daily Limit</th>
                     <th className="pb-4">Card Status</th>
+                    <th className="pb-4 pr-4 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="text-sm divide-y divide-white/5">
@@ -85,11 +109,30 @@ export default function SchoolDashboard() {
                           {student.status}
                         </Badge>
                       </td>
+                      <td className="py-4 pr-4 text-right">
+                        <button
+                          onClick={() => handleToggleStatus(student.id, student.status)}
+                          disabled={loadingId === student.id}
+                          className={`flex items-center gap-1.5 ml-auto px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-200 disabled:opacity-50 ${
+                            student.status === "active"
+                              ? "border-rose-500/40 text-rose-400 bg-rose-500/10 hover:bg-rose-500/20"
+                              : "border-emerald-500/40 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
+                          }`}
+                        >
+                          {loadingId === student.id ? (
+                            <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                          ) : student.status === "active" ? (
+                            <><ShieldOff className="w-3 h-3" /> Block</>
+                          ) : (
+                            <><ShieldCheck className="w-3 h-3" /> Unblock</>
+                          )}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                   {(!students || students.length === 0) && (
                     <tr>
-                      <td colSpan={5} className="text-center py-8 text-muted-foreground">No students found.</td>
+                      <td colSpan={6} className="text-center py-8 text-muted-foreground">No students found.</td>
                     </tr>
                   )}
                 </tbody>

@@ -125,13 +125,26 @@ router.put("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res
   res.json(formatStudent(student));
 });
 
-router.patch("/:id/status", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
+router.patch("/:id/status", requireAuth(["admin", "agent", "school"]), async (req: AuthRequest, res) => {
   const { status } = req.body;
   if (!status || !["active", "blocked"].includes(status)) {
     res.status(400).json({ error: "Bad Request", message: "Invalid status" });
     return;
   }
-  const [student] = await db.update(studentsTable).set({ status }).where(eq(studentsTable.id, parseInt(req.params.id))).returning();
+  const studentId = parseInt(req.params.id);
+  if (req.userRole === "school") {
+    const [schoolUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+    const [existing] = await db.select().from(studentsTable).where(eq(studentsTable.id, studentId));
+    if (!existing) {
+      res.status(404).json({ error: "Not Found", message: "Student not found" });
+      return;
+    }
+    if (!schoolUser?.fullName || existing.schoolName !== schoolUser.fullName) {
+      res.status(403).json({ error: "Forbidden", message: "You can only manage students at your school" });
+      return;
+    }
+  }
+  const [student] = await db.update(studentsTable).set({ status }).where(eq(studentsTable.id, studentId)).returning();
   if (!student) {
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
