@@ -45,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (response.user.role === "admin") setLocation("/admin");
     else if (response.user.role === "agent") setLocation("/agent");
     else if (response.user.role === "seller") setLocation("/seller");
+    else if (response.user.role === "school") setLocation("/school");
   };
 
   const logout = async () => {

@@ -245,6 +245,33 @@ export interface WithdrawSellerRequest {
   note?: string;
 }
 
+export type WithdrawalRequestStatus =
+  (typeof WithdrawalRequestStatus)[keyof typeof WithdrawalRequestStatus];
+
+export const WithdrawalRequestStatus = {
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+} as const;
+
+export interface WithdrawalRequest {
+  id: number;
+  userId: number;
+  userName?: string;
+  amount: number;
+  note?: string;
+  status: WithdrawalRequestStatus;
+  processedBy?: number;
+  processedByName?: string;
+  processedAt?: string;
+  createdAt: string;
+}
+
+export interface CreateWithdrawalRequestBody {
+  amount: number;
+  note?: string;
+}
+
 export type ListUsersParams = {
   role?: ListUsersRole;
   search?: string;

@@ -41,24 +41,40 @@ router.post("/fund-agent", requireAuth(["admin"]), async (req: AuthRequest, res)
     return;
   }
 
-  const fundAmount = parseFloat(amount.toString());
-  const newBalance = parseFloat(agent.balance || "0") + fundAmount;
-  await db.update(usersTable).set({ balance: newBalance.toString() }).where(eq(usersTable.id, agent.id));
-
   const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  if (!admin) {
+    res.status(404).json({ error: "Not Found", message: "Admin not found" });
+    return;
+  }
+
+  const fundAmount = parseFloat(amount.toString());
+  const adminBalance = parseFloat(admin.balance || "0");
+  const agentBalance = parseFloat(agent.balance || "0");
+
+  if (fundAmount > adminBalance) {
+    res.status(400).json({ error: "Bad Request", message: "Insufficient admin balance to fund agent" });
+    return;
+  }
+
+  const newAgentBalance = agentBalance + fundAmount;
+  const newAdminBalance = adminBalance - fundAmount;
+
+  await db.update(usersTable).set({ balance: newAgentBalance.toFixed(2) }).where(eq(usersTable.id, agent.id));
+  await db.update(usersTable).set({ balance: newAdminBalance.toFixed(2) }).where(eq(usersTable.id, admin.id));
+
   await logEvent({
     action: "DEPOSIT",
     performedBy: req.userId,
     performedByName: admin?.fullName,
     target: `agent:${agentId}`,
-    details: { amount: fundAmount, agentName: agent.fullName, newBalance, note: note || "" },
+    details: { amount: fundAmount, agentName: agent.fullName, newAgentBalance, newAdminBalance, note: note || "" },
     ipAddress: req.ip,
   });
 
   res.json({
     message: `Agent wallet funded with UGX ${fundAmount.toLocaleString()}`,
     agentId: agent.id,
-    newBalance,
+    newBalance: newAgentBalance,
   });
 });
 

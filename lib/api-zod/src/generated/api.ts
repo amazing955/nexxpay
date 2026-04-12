@@ -436,6 +436,73 @@ export const FundAgentResponse = zod.object({
 });
 
 /**
+ * @summary List withdrawal requests (admin sees all, agent/seller sees own)
+ */
+export const ListWithdrawalRequestsResponseItem = zod.object({
+  id: zod.number(),
+  userId: zod.number(),
+  userName: zod.string().optional(),
+  amount: zod.number(),
+  note: zod.string().optional(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  processedBy: zod.number().optional(),
+  processedByName: zod.string().optional(),
+  processedAt: zod.string().optional(),
+  createdAt: zod.string(),
+});
+export const ListWithdrawalRequestsResponse = zod.array(
+  ListWithdrawalRequestsResponseItem,
+);
+
+/**
+ * @summary Request a withdrawal of own wallet funds (agent or seller)
+ */
+export const CreateWithdrawalRequestBody = zod.object({
+  amount: zod.number(),
+  note: zod.string().optional(),
+});
+
+/**
+ * @summary Approve a withdrawal request (admin only)
+ */
+export const ApproveWithdrawalRequestParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ApproveWithdrawalRequestResponse = zod.object({
+  id: zod.number(),
+  userId: zod.number(),
+  userName: zod.string().optional(),
+  amount: zod.number(),
+  note: zod.string().optional(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  processedBy: zod.number().optional(),
+  processedByName: zod.string().optional(),
+  processedAt: zod.string().optional(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Reject a withdrawal request (admin only)
+ */
+export const RejectWithdrawalRequestParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const RejectWithdrawalRequestResponse = zod.object({
+  id: zod.number(),
+  userId: zod.number(),
+  userName: zod.string().optional(),
+  amount: zod.number(),
+  note: zod.string().optional(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  processedBy: zod.number().optional(),
+  processedByName: zod.string().optional(),
+  processedAt: zod.string().optional(),
+  createdAt: zod.string(),
+});
+
+/**
  * @summary Withdraw funds from a seller wallet (agent only, requires PIN)
  */
 export const WithdrawSellerFundsBody = zod.object({

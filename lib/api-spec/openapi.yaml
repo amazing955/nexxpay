@@ -593,6 +593,95 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /withdrawal-requests:
+    get:
+      operationId: listWithdrawalRequests
+      tags: [transactions]
+      summary: List withdrawal requests (admin sees all, agent/seller sees own)
+      responses:
+        "200":
+          description: List of withdrawal requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WithdrawalRequest"
+
+    post:
+      operationId: createWithdrawalRequest
+      tags: [transactions]
+      summary: Request a withdrawal of own wallet funds (agent or seller)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWithdrawalRequestBody"
+      responses:
+        "201":
+          description: Withdrawal request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WithdrawalRequest"
+        "400":
+          description: Insufficient balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /withdrawal-requests/{id}/approve:
+    patch:
+      operationId: approveWithdrawalRequest
+      tags: [transactions]
+      summary: Approve a withdrawal request (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Request approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WithdrawalRequest"
+        "404":
+          description: Request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /withdrawal-requests/{id}/reject:
+    patch:
+      operationId: rejectWithdrawalRequest
+      tags: [transactions]
+      summary: Reject a withdrawal request (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Request rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WithdrawalRequest"
+        "404":
+          description: Request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /transactions/withdraw-seller:
     post:
       operationId: withdrawSellerFunds
@@ -1008,3 +1097,38 @@ components:
         note:
           type: string
       required: [sellerId, amount, pin]
+
+    WithdrawalRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+        amount:
+          type: number
+        note:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        processedBy:
+          type: integer
+        processedByName:
+          type: string
+        processedAt:
+          type: string
+        createdAt:
+          type: string
+      required: [id, userId, amount, status, createdAt]
+
+    CreateWithdrawalRequestBody:
+      type: object
+      properties:
+        amount:
+          type: number
+        note:
+          type: string
+      required: [amount]

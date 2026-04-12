@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, studentsTable } from "@workspace/db";
+import { db, studentsTable, usersTable } from "@workspace/db";
 import { eq, and, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { randomBytes } from "crypto";
@@ -31,8 +31,12 @@ router.get("/", requireAuth(["admin", "agent", "school"]), async (req: AuthReque
   const { search, status, schoolName } = req.query as Record<string, string>;
   const conditions: SQL[] = [];
   if (status) conditions.push(eq(studentsTable.status, status as any));
-  if (schoolName) conditions.push(eq(studentsTable.schoolName, schoolName));
-  if (req.userRole === "school" && req.user?.fullName) conditions.push(eq(studentsTable.schoolName, req.user.fullName));
+  if (req.userRole === "school") {
+    const [schoolUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+    if (schoolUser?.fullName) conditions.push(eq(studentsTable.schoolName, schoolUser.fullName));
+  } else if (schoolName) {
+    conditions.push(eq(studentsTable.schoolName, schoolName));
+  }
   let students = await db.select().from(studentsTable).where(conditions.length ? and(...conditions) : undefined);
   if (search) {
     students = students.filter(s =>
@@ -80,9 +84,12 @@ router.get("/qr/:qrCode", requireAuth(["admin", "agent", "seller", "school"]), a
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
   }
-  if (req.userRole === "school" && req.user?.fullName && student.schoolName !== req.user.fullName) {
-    res.status(403).json({ error: "Forbidden", message: "You can only view your own school students" });
-    return;
+  if (req.userRole === "school") {
+    const [schoolUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+    if (schoolUser?.fullName && student.schoolName !== schoolUser.fullName) {
+      res.status(403).json({ error: "Forbidden", message: "You can only view your own school students" });
+      return;
+    }
   }
   res.json(formatStudent(student));
 });
@@ -93,9 +100,12 @@ router.get("/:id", requireAuth(["admin", "agent", "school"]), async (req: AuthRe
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
   }
-  if (req.userRole === "school" && req.user?.fullName && student.schoolName !== req.user.fullName) {
-    res.status(403).json({ error: "Forbidden", message: "You can only view your own school students" });
-    return;
+  if (req.userRole === "school") {
+    const [schoolUser] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+    if (schoolUser?.fullName && student.schoolName !== schoolUser.fullName) {
+      res.status(403).json({ error: "Forbidden", message: "You can only view your own school students" });
+      return;
+    }
   }
   res.json(formatStudent(student));
 });

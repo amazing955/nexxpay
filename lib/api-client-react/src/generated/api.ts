@@ -19,6 +19,7 @@ import type {
 import type {
   CreateStudentRequest,
   CreateUserRequest,
+  CreateWithdrawalRequestBody,
   DashboardStats,
   DepositRequest,
   ErrorResponse,
@@ -46,6 +47,7 @@ import type {
   User,
   WithdrawRequest,
   WithdrawSellerRequest,
+  WithdrawalRequest,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -2107,6 +2109,337 @@ export const useFundAgent = <
   TContext
 > => {
   return useMutation(getFundAgentMutationOptions(options));
+};
+
+/**
+ * @summary List withdrawal requests (admin sees all, agent/seller sees own)
+ */
+export const getListWithdrawalRequestsUrl = () => {
+  return `/api/withdrawal-requests`;
+};
+
+export const listWithdrawalRequests = async (
+  options?: RequestInit,
+): Promise<WithdrawalRequest[]> => {
+  return customFetch<WithdrawalRequest[]>(getListWithdrawalRequestsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListWithdrawalRequestsQueryKey = () => {
+  return [`/api/withdrawal-requests`] as const;
+};
+
+export const getListWithdrawalRequestsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listWithdrawalRequests>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listWithdrawalRequests>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListWithdrawalRequestsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listWithdrawalRequests>>
+  > = ({ signal }) => listWithdrawalRequests({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listWithdrawalRequests>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListWithdrawalRequestsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listWithdrawalRequests>>
+>;
+export type ListWithdrawalRequestsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List withdrawal requests (admin sees all, agent/seller sees own)
+ */
+
+export function useListWithdrawalRequests<
+  TData = Awaited<ReturnType<typeof listWithdrawalRequests>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listWithdrawalRequests>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListWithdrawalRequestsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Request a withdrawal of own wallet funds (agent or seller)
+ */
+export const getCreateWithdrawalRequestUrl = () => {
+  return `/api/withdrawal-requests`;
+};
+
+export const createWithdrawalRequest = async (
+  createWithdrawalRequestBody: CreateWithdrawalRequestBody,
+  options?: RequestInit,
+): Promise<WithdrawalRequest> => {
+  return customFetch<WithdrawalRequest>(getCreateWithdrawalRequestUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createWithdrawalRequestBody),
+  });
+};
+
+export const getCreateWithdrawalRequestMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createWithdrawalRequest>>,
+    TError,
+    { data: BodyType<CreateWithdrawalRequestBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createWithdrawalRequest>>,
+  TError,
+  { data: BodyType<CreateWithdrawalRequestBody> },
+  TContext
+> => {
+  const mutationKey = ["createWithdrawalRequest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createWithdrawalRequest>>,
+    { data: BodyType<CreateWithdrawalRequestBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createWithdrawalRequest(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateWithdrawalRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createWithdrawalRequest>>
+>;
+export type CreateWithdrawalRequestMutationBody =
+  BodyType<CreateWithdrawalRequestBody>;
+export type CreateWithdrawalRequestMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Request a withdrawal of own wallet funds (agent or seller)
+ */
+export const useCreateWithdrawalRequest = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createWithdrawalRequest>>,
+    TError,
+    { data: BodyType<CreateWithdrawalRequestBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createWithdrawalRequest>>,
+  TError,
+  { data: BodyType<CreateWithdrawalRequestBody> },
+  TContext
+> => {
+  return useMutation(getCreateWithdrawalRequestMutationOptions(options));
+};
+
+/**
+ * @summary Approve a withdrawal request (admin only)
+ */
+export const getApproveWithdrawalRequestUrl = (id: number) => {
+  return `/api/withdrawal-requests/${id}/approve`;
+};
+
+export const approveWithdrawalRequest = async (
+  id: number,
+  options?: RequestInit,
+): Promise<WithdrawalRequest> => {
+  return customFetch<WithdrawalRequest>(getApproveWithdrawalRequestUrl(id), {
+    ...options,
+    method: "PATCH",
+  });
+};
+
+export const getApproveWithdrawalRequestMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof approveWithdrawalRequest>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof approveWithdrawalRequest>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["approveWithdrawalRequest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof approveWithdrawalRequest>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return approveWithdrawalRequest(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ApproveWithdrawalRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof approveWithdrawalRequest>>
+>;
+
+export type ApproveWithdrawalRequestMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Approve a withdrawal request (admin only)
+ */
+export const useApproveWithdrawalRequest = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof approveWithdrawalRequest>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof approveWithdrawalRequest>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getApproveWithdrawalRequestMutationOptions(options));
+};
+
+/**
+ * @summary Reject a withdrawal request (admin only)
+ */
+export const getRejectWithdrawalRequestUrl = (id: number) => {
+  return `/api/withdrawal-requests/${id}/reject`;
+};
+
+export const rejectWithdrawalRequest = async (
+  id: number,
+  options?: RequestInit,
+): Promise<WithdrawalRequest> => {
+  return customFetch<WithdrawalRequest>(getRejectWithdrawalRequestUrl(id), {
+    ...options,
+    method: "PATCH",
+  });
+};
+
+export const getRejectWithdrawalRequestMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rejectWithdrawalRequest>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof rejectWithdrawalRequest>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["rejectWithdrawalRequest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof rejectWithdrawalRequest>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return rejectWithdrawalRequest(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RejectWithdrawalRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof rejectWithdrawalRequest>>
+>;
+
+export type RejectWithdrawalRequestMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Reject a withdrawal request (admin only)
+ */
+export const useRejectWithdrawalRequest = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rejectWithdrawalRequest>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof rejectWithdrawalRequest>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getRejectWithdrawalRequestMutationOptions(options));
 };
 
 /**

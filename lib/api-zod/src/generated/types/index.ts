@@ -9,6 +9,7 @@
 export * from "./createStudentRequest";
 export * from "./createUserRequest";
 export * from "./createUserRequestRole";
+export * from "./createWithdrawalRequestBody";
 export * from "./dashboardStats";
 export * from "./depositRequest";
 export * from "./errorResponse";
@@ -47,5 +48,7 @@ export * from "./updateUserRequestRole";
 export * from "./user";
 export * from "./userRole";
 export * from "./userStatus";
+export * from "./withdrawalRequest";
+export * from "./withdrawalRequestStatus";
 export * from "./withdrawRequest";
 export * from "./withdrawSellerRequest";

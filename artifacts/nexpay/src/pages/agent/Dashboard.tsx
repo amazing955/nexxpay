@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
-import { useCreateStudent, useDepositFunds, useWithdrawFunds, useWithdrawSellerFunds, useListUsers } from "@workspace/api-client-react";
+import { useCreateStudent, useDepositFunds, useWithdrawFunds, useWithdrawSellerFunds, useListUsers, useCreateWithdrawalRequest, useListWithdrawalRequests } from "@workspace/api-client-react";
 import { GlassCard, NeonButton, NeonInput } from "@/components/ui/FuturisticElements";
-import { PlusCircle, ScanLine, Wallet, Store, AlertTriangle, GraduationCap } from "lucide-react";
+import { PlusCircle, ScanLine, Wallet, Store, AlertTriangle, GraduationCap, ArrowUpFromLine, Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -96,10 +96,16 @@ export default function AgentDashboard() {
   const sellers = allUsers?.filter(u => u.role === "seller") ?? [];
   const filteredSellers = sellerSearch ? sellers.filter(s => s.fullName.toLowerCase().includes(sellerSearch.toLowerCase())) : sellers;
 
+  const [withdrawReqOpen, setWithdrawReqOpen] = useState(false);
+  const [withdrawReqAmount, setWithdrawReqAmount] = useState<number>(0);
+  const [withdrawReqNote, setWithdrawReqNote] = useState("");
+
   const createStudent = useCreateStudent();
   const deposit = useDepositFunds();
   const withdraw = useWithdrawFunds();
   const withdrawSeller = useWithdrawSellerFunds();
+  const createWithdrawal = useCreateWithdrawalRequest();
+  const { data: myRequests } = useListWithdrawalRequests();
 
   const agentBalance = user?.balance ?? 0;
 
@@ -179,6 +185,9 @@ export default function AgentDashboard() {
             <NeonButton variant="secondary" onClick={() => setActiveModal("scan-deposit")}>Scan & Deposit</NeonButton>
             <NeonButton variant="danger" className="bg-orange-600/80 border-orange-500" onClick={() => setActiveModal("scan-withdraw")}>Scan & Withdraw</NeonButton>
             <NeonButton className="bg-purple-600/80 border-purple-500 hover:bg-purple-500/80" onClick={() => { setSelectedSeller(null); setSellerSearch(""); setSellerWithdrawData({ amount: 0, pin: "" }); setActiveModal("seller-withdraw"); }}>Seller Withdraw</NeonButton>
+            <NeonButton className="bg-amber-600/80 border-amber-500 hover:bg-amber-500/80 flex items-center gap-2" onClick={() => setWithdrawReqOpen(true)}>
+              <ArrowUpFromLine className="w-4 h-4" /> Request Withdrawal
+            </NeonButton>
           </div>
         </div>
 
@@ -331,6 +340,75 @@ export default function AgentDashboard() {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Withdrawal Request Dialog */}
+        <Dialog open={withdrawReqOpen} onOpenChange={setWithdrawReqOpen}>
+          <DialogContent className="bg-[#0A1128] border-white/10 text-white sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="font-display text-xl text-amber-400 flex items-center gap-2">
+                <ArrowUpFromLine className="w-5 h-5" /> Request Withdrawal
+              </DialogTitle>
+            </DialogHeader>
+            <div className="mt-2 mb-4 p-3 bg-white/5 rounded-xl border border-white/10">
+              <p className="text-xs text-slate-400 mb-1">Your Agent Balance</p>
+              <p className="text-2xl font-display font-black text-emerald-400">{formatCurrency(agentBalance)}</p>
+            </div>
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              if (!withdrawReqAmount || withdrawReqAmount <= 0) return;
+              try {
+                await createWithdrawal.mutateAsync({ data: { amount: withdrawReqAmount, note: withdrawReqNote || undefined } });
+                toast({ title: "Withdrawal Requested", description: "Your request has been submitted. Admin will review and approve shortly." });
+                setWithdrawReqOpen(false);
+                setWithdrawReqAmount(0);
+                setWithdrawReqNote("");
+                queryClient.invalidateQueries({ queryKey: ["/api/withdrawal-requests"] });
+              } catch (err: any) {
+                toast({ variant: "destructive", title: "Request Failed", description: err.message });
+              }
+            }} className="space-y-4">
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Amount to Withdraw (UGX)</label>
+                <NeonInput
+                  type="number" required min={1} max={agentBalance} step="1"
+                  value={withdrawReqAmount || ""}
+                  onChange={e => setWithdrawReqAmount(Number(e.target.value))}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Note <span className="text-slate-500">(optional)</span></label>
+                <NeonInput placeholder="e.g. Agent payout" value={withdrawReqNote} onChange={e => setWithdrawReqNote(e.target.value)} />
+              </div>
+              <div className="pt-2 flex gap-3">
+                <button type="button" onClick={() => setWithdrawReqOpen(false)} className="flex-1 px-4 py-3 rounded-xl border border-white/10 text-slate-400 hover:bg-white/5 transition-colors text-sm">Cancel</button>
+                <NeonButton type="submit" className="flex-1 bg-amber-600/80 border-amber-500" isLoading={createWithdrawal.isPending}>Submit Request</NeonButton>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {myRequests && myRequests.length > 0 && (
+          <GlassCard className="p-6">
+            <h2 className="text-lg font-display font-semibold text-white mb-4 flex items-center gap-2">
+              <Clock className="w-5 h-5 text-amber-400" /> My Withdrawal Requests
+            </h2>
+            <div className="space-y-3">
+              {myRequests.slice(0, 5).map(req => (
+                <div key={req.id} className="flex items-center justify-between p-3 bg-white/5 rounded-xl border border-white/5">
+                  <div>
+                    <p className="font-bold text-white">{formatCurrency(req.amount)}</p>
+                    {req.note && <p className="text-xs text-slate-400">{req.note}</p>}
+                  </div>
+                  <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
+                    req.status === "pending" ? "bg-amber-500/10 text-amber-400" :
+                    req.status === "approved" ? "bg-emerald-500/10 text-emerald-400" :
+                    "bg-rose-500/10 text-rose-400"
+                  }`}>{req.status}</span>
+                </div>
+              ))}
+            </div>
+          </GlassCard>
+        )}
       </div>
     </SidebarLayout>
   );

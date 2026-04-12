@@ -14,20 +14,29 @@ import {
   Menu,
   X,
   ScrollText,
+  ArrowUpFromLine,
+  School,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { useListWithdrawalRequests } from "@workspace/api-client-react";
 
 export function SidebarLayout({
   children,
   role,
 }: {
   children: ReactNode;
-  role: "admin" | "agent" | "seller";
+  role: "admin" | "agent" | "seller" | "school";
 }) {
   const [location] = useLocation();
   const { logout, user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isAdmin = role === "admin";
+  const { data: withdrawalRequests } = useListWithdrawalRequests({
+    query: { enabled: isAdmin, refetchInterval: 10000 },
+  });
+  const pendingCount = withdrawalRequests?.filter(r => r.status === "pending").length ?? 0;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -48,6 +57,7 @@ export function SidebarLayout({
       { href: "/admin/students", label: "Students", icon: GraduationCap },
       { href: "/admin/users", label: "Staff Users", icon: Users },
       { href: "/admin/transactions", label: "Transactions", icon: ArrowLeftRight },
+      { href: "/admin/withdrawals", label: "Withdrawals", icon: ArrowUpFromLine, badge: pendingCount > 0 ? pendingCount : undefined },
       { href: "/admin/reports", label: "Reports", icon: BarChart3 },
       { href: "/admin/logs", label: "System Logs", icon: ScrollText },
     ],
@@ -56,6 +66,9 @@ export function SidebarLayout({
     ],
     seller: [
       { href: "/seller", label: "Point of Sale", icon: ScanLine },
+    ],
+    school: [
+      { href: "/school", label: "Students", icon: School },
     ],
   };
 
@@ -91,7 +104,12 @@ export function SidebarLayout({
               )}
             >
               <link.icon className="w-5 h-5 flex-shrink-0" />
-              <span>{link.label}</span>
+              <span className="flex-1">{link.label}</span>
+              {"badge" in link && link.badge ? (
+                <span className="ml-auto bg-amber-500 text-black text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center animate-pulse">
+                  {link.badge}
+                </span>
+              ) : null}
             </Link>
           );
         })}
@@ -177,6 +195,14 @@ export function SidebarLayout({
             NEXPAY
           </span>
           <div className="ml-auto flex items-center gap-2">
+            {isAdmin && pendingCount > 0 && (
+              <Link href="/admin/withdrawals" className="relative">
+                <ArrowUpFromLine className="w-5 h-5 text-amber-400" />
+                <span className="absolute -top-1 -right-1 bg-amber-500 text-black text-xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                  {pendingCount}
+                </span>
+              </Link>
+            )}
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-bold text-white text-sm">
               {user?.fullName.charAt(0)}
             </div>

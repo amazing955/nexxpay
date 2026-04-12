@@ -14,8 +14,10 @@ import AdminUsers from "./pages/admin/Users";
 import AdminTransactions from "./pages/admin/Transactions";
 import AdminReports from "./pages/admin/Reports";
 import AdminSystemLogs from "./pages/admin/SystemLogs";
+import AdminWithdrawals from "./pages/admin/Withdrawals";
 import AgentDashboard from "./pages/agent/Dashboard";
 import SellerPOS from "./pages/seller/POS";
+import SchoolDashboard from "./pages/school/Dashboard";
 
 // Global fetch interceptor for auth token injection before queries hit the customFetch layer
 const originalFetch = window.fetch;
@@ -37,7 +39,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 const queryClient = new QueryClient();
 
 // Route Protection wrapper
-function ProtectedRoute({ component: Component, role }: { component: any, role: string }) {
+function ProtectedRoute({ component: Component, role }: { component: any, role: string | string[] }) {
   const { user, isLoading } = useAuth();
   const [, setLocation] = useLocation();
 
@@ -50,7 +52,8 @@ function ProtectedRoute({ component: Component, role }: { component: any, role: 
     return null;
   }
 
-  if (user.role !== role) {
+  const roles = Array.isArray(role) ? role : [role];
+  if (!roles.includes(user.role)) {
     setLocation(`/${user.role}`);
     return null;
   }
@@ -71,12 +74,16 @@ function Router() {
       <Route path="/admin/transactions" component={() => <ProtectedRoute component={AdminTransactions} role="admin" />} />
       <Route path="/admin/reports" component={() => <ProtectedRoute component={AdminReports} role="admin" />} />
       <Route path="/admin/logs" component={() => <ProtectedRoute component={AdminSystemLogs} role="admin" />} />
+      <Route path="/admin/withdrawals" component={() => <ProtectedRoute component={AdminWithdrawals} role="admin" />} />
 
       {/* Agent Route */}
       <Route path="/agent" component={() => <ProtectedRoute component={AgentDashboard} role="agent" />} />
 
       {/* Seller Route */}
       <Route path="/seller" component={() => <ProtectedRoute component={SellerPOS} role="seller" />} />
+
+      {/* School Route */}
+      <Route path="/school" component={() => <ProtectedRoute component={SchoolDashboard} role="school" />} />
 
       <Route component={NotFound} />
     </Switch>

@@ -18,6 +18,16 @@ NexPay is a full-stack cashless payment system for schools. Students are issued 
 - **Build**: esbuild (CJS bundle)
 - **QR Codes**: qrcode.react (display) + html5-qrcode (camera scan)
 
+## Key Features
+
+- **Roles**: admin, agent, seller, school
+- **Withdrawal requests**: agents and sellers can request withdrawals; admin approves/rejects with live sound notifications and badge counter in sidebar
+- **School portal**: school users see only their own students (read-only view, scoped by school name)
+- **Admin Users**: supports creating admin, agent, seller, and school accounts
+- **Seller POS**: QR scan → payment + withdrawal request form + request history
+- **Agent dashboard**: deposit/withdraw student wallets, seller withdrawals, withdrawal request form + request history
+- **Withdrawal notifications**: Web Audio API ping + toast on new pending requests (admin only, polls every 8s)
+
 ## Structure
 
 ```text

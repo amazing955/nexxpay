@@ -256,6 +256,7 @@ export default function Users() {
                   <option value="admin">Admin (Full Access)</option>
                   <option value="agent">Agent (Manage Funds)</option>
                   <option value="seller">Seller (POS System)</option>
+                  <option value="school">School (Monitor Students)</option>
                 </select>
               </div>
               <div>
