@@ -34,9 +34,7 @@ export default function AdminWithdrawals() {
   const { toast } = useToast();
   const prevPendingCount = useRef<number | null>(null);
 
-  const { data: requests, isLoading } = useListWithdrawalRequests({
-    query: { refetchInterval: 8000 },
-  });
+  const { data: requests, isLoading } = useListWithdrawalRequests();
 
   const approve = useApproveWithdrawalRequest();
   const reject = useRejectWithdrawalRequest();

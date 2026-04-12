@@ -8,6 +8,7 @@ import dashboardRouter from "./dashboard.js";
 import adminRouter from "./admin.js";
 import withdrawalRequestsRouter from "./withdrawalRequests.js";
 import parentRouter from "./parent.js";
+import eventsRouter from "./events.js";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use("/dashboard", dashboardRouter);
 router.use("/admin", adminRouter);
 router.use("/withdrawal-requests", withdrawalRequestsRouter);
 router.use("/parent", parentRouter);
+router.use("/events", eventsRouter);
 
 export default router;

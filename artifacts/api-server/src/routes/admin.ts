@@ -3,6 +3,7 @@ import { db, systemLogsTable, usersTable } from "@workspace/db";
 import { eq, desc, and, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
+import { broadcast } from "../lib/eventBus.js";
 
 const router = Router();
 
@@ -71,6 +72,7 @@ router.post("/fund-agent", requireAuth(["admin"]), async (req: AuthRequest, res)
     ipAddress: req.ip,
   });
 
+  broadcast({ type: "USER" });
   res.json({
     message: `Agent wallet funded with UGX ${fundAmount.toLocaleString()}`,
     agentId: agent.id,

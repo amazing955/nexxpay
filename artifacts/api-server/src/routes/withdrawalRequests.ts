@@ -3,6 +3,7 @@ import { db, withdrawalRequestsTable, usersTable } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
+import { broadcast } from "../lib/eventBus.js";
 
 const router = Router();
 
@@ -82,6 +83,7 @@ router.post("/", requireAuth(["agent", "seller"]), async (req: AuthRequest, res)
     ipAddress: req.ip,
   });
 
+  broadcast({ type: "WITHDRAWAL_REQUEST" });
   res.status(201).json(formatRequest(request, user.fullName));
 });
 
@@ -138,6 +140,8 @@ router.patch("/:id/approve", requireAuth(["admin"]), async (req: AuthRequest, re
     ipAddress: req.ip,
   });
 
+  broadcast({ type: "WITHDRAWAL_REQUEST" });
+  broadcast({ type: "USER" });
   res.json(formatRequest(updated, requester.fullName, admin.fullName));
 });
 
@@ -171,6 +175,7 @@ router.patch("/:id/reject", requireAuth(["admin"]), async (req: AuthRequest, res
     ipAddress: req.ip,
   });
 
+  broadcast({ type: "WITHDRAWAL_REQUEST" });
   res.json(formatRequest(updated, requester?.fullName, admin?.fullName));
 });
 

@@ -4,6 +4,7 @@ import { eq, and, desc, sql, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
 import { getDailyResetKey } from "../lib/dailyReset.js";
+import { broadcast } from "../lib/eventBus.js";
 
 const router = Router();
 
@@ -142,6 +143,7 @@ router.post("/deposit", requireAuth(["admin", "agent"]), async (req: AuthRequest
     ipAddress: req.ip,
   });
 
+  broadcast({ type: "TRANSACTION", studentId });
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, performer?.fullName || ""),
     newBalance: balanceAfter,
@@ -204,6 +206,7 @@ router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthReques
     ipAddress: req.ip,
   });
 
+  broadcast({ type: "TRANSACTION", studentId });
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, performer?.fullName || ""),
     newBalance: balanceAfter,
@@ -276,6 +279,7 @@ router.post("/payment", requireAuth(["admin", "seller"]), async (req: AuthReques
     ipAddress: req.ip,
   });
 
+  broadcast({ type: "TRANSACTION", studentId });
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, seller?.fullName || ""),
     newBalance: balanceAfter,
@@ -329,6 +333,7 @@ router.post("/withdraw-seller", requireAuth(["admin", "agent"]), async (req: Aut
     ipAddress: req.ip,
   });
 
+  broadcast({ type: "USER" });
   res.status(201).json({
     message: `Seller withdrawal of UGX ${withdrawAmount.toLocaleString()} successful`,
     agentId: req.userId,

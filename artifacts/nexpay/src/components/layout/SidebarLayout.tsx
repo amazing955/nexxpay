@@ -1,6 +1,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useRealtime } from "@/hooks/use-realtime";
 import {
   LayoutDashboard,
   Users,
@@ -31,10 +32,11 @@ export function SidebarLayout({
   const [location] = useLocation();
   const { logout, user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  useRealtime();
 
   const isAdmin = role === "admin";
   const { data: withdrawalRequests } = useListWithdrawalRequests({
-    query: { enabled: isAdmin, refetchInterval: 10000 },
+    query: { enabled: isAdmin },
   });
   const pendingCount = withdrawalRequests?.filter(r => r.status === "pending").length ?? 0;
 

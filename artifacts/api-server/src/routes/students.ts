@@ -3,6 +3,7 @@ import { db, studentsTable, usersTable } from "@workspace/db";
 import { eq, and, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { randomBytes } from "crypto";
+import { broadcast } from "../lib/eventBus.js";
 
 const router = Router();
 
@@ -79,6 +80,7 @@ router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) 
     status: "active",
     registeredBy: req.userId!,
   }).returning();
+  broadcast({ type: "STUDENT" });
   res.status(201).json(formatStudent(student));
 });
 
@@ -126,6 +128,7 @@ router.put("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
   }
+  broadcast({ type: "STUDENT" });
   res.json(formatStudent(student));
 });
 
@@ -153,6 +156,7 @@ router.patch("/:id/status", requireAuth(["admin", "agent", "school"]), async (re
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
   }
+  broadcast({ type: "STUDENT" });
   res.json(formatStudent(student));
 });
 
