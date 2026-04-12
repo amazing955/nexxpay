@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useCreateStudent, useDepositFunds, useWithdrawFunds, useWithdrawSellerFunds, useListUsers } from "@workspace/api-client-react";
 import { GlassCard, NeonButton, NeonInput } from "@/components/ui/FuturisticElements";
-import { PlusCircle, ScanLine, Wallet, Store, AlertTriangle } from "lucide-react";
+import { PlusCircle, ScanLine, Wallet, Store, AlertTriangle, GraduationCap } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -82,7 +82,7 @@ function QRScanModal({
 
 export default function AgentDashboard() {
   const { user } = useAuth();
-  const [activeModal, setActiveModal] = useState<"register" | "scan-deposit" | "scan-withdraw" | "confirm-deposit" | "confirm-withdraw" | "seller-withdraw" | null>(null);
+  const [activeModal, setActiveModal] = useState<"scan-deposit" | "scan-withdraw" | "confirm-deposit" | "confirm-withdraw" | "seller-withdraw" | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<{ id: number; fullName: string; studentId: string; balance: number; status: string } | null>(null);
   const [selectedSeller, setSelectedSeller] = useState<SellerInfo | null>(null);
   const [sellerSearch, setSellerSearch] = useState("");
@@ -108,7 +108,6 @@ export default function AgentDashboard() {
     try {
       await createStudent.mutateAsync({ data: regData });
       toast({ title: "Success", description: "Student registered successfully." });
-      setActiveModal(null);
       setRegData({ fullName: "", studentId: "", phone: "", schoolName: "", dailyLimit: 50000 });
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
     } catch (e: any) {
@@ -174,7 +173,7 @@ export default function AgentDashboard() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h1 className="text-3xl font-display font-bold text-white">Agent Operations</h1>
-            <p className="text-muted-foreground mt-1">Scan a card to deposit or withdraw.</p>
+            <p className="text-muted-foreground mt-1">Register students and scan cards for wallet actions.</p>
           </div>
           <div className="flex gap-2 flex-wrap">
             <NeonButton variant="secondary" onClick={() => setActiveModal("scan-deposit")}>Scan & Deposit</NeonButton>
@@ -183,18 +182,57 @@ export default function AgentDashboard() {
           </div>
         </div>
 
-        <GlassCard className="p-6 border-emerald-500/20">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-              <Wallet className="w-7 h-7 text-emerald-400" />
+        <div className="grid gap-6 lg:grid-cols-3">
+          <GlassCard className="p-6 border-emerald-500/20 lg:col-span-1">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
+                <Wallet className="w-7 h-7 text-emerald-400" />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm text-slate-400 mb-1">Your Agent Wallet Balance</p>
+                <p className="text-3xl font-display font-black text-emerald-400">{formatCurrency(agentBalance)}</p>
+                <p className="text-xs text-slate-500 mt-1">Deposits are limited by this balance.</p>
+              </div>
             </div>
-            <div className="flex-1">
-              <p className="text-sm text-slate-400 mb-1">Your Agent Wallet Balance</p>
-              <p className="text-3xl font-display font-black text-emerald-400">{formatCurrency(agentBalance)}</p>
-              <p className="text-xs text-slate-500 mt-1">Deposits are limited by this balance.</p>
+          </GlassCard>
+
+          <GlassCard className="p-6 lg:col-span-2">
+            <div className="flex items-start gap-4 mb-5">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                <GraduationCap className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-xl font-display font-bold text-white">Register Student</h2>
+                <p className="text-sm text-slate-400">Add a student using their name, parent contact, and school.</p>
+              </div>
             </div>
-          </div>
-        </GlassCard>
+            <form onSubmit={handleRegister} className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Student Name</label>
+                <NeonInput required value={regData.fullName} onChange={(e) => setRegData({ ...regData, fullName: e.target.value })} placeholder="Full name" />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Student ID</label>
+                <NeonInput required value={regData.studentId} onChange={(e) => setRegData({ ...regData, studentId: e.target.value })} placeholder="Unique student ID" />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Parent Contact</label>
+                <NeonInput required value={regData.phone} onChange={(e) => setRegData({ ...regData, phone: e.target.value })} placeholder="Parent phone number" />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">School</label>
+                <NeonInput required value={regData.schoolName} onChange={(e) => setRegData({ ...regData, schoolName: e.target.value })} placeholder="School name" />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Daily Limit (UGX)</label>
+                <NeonInput type="number" min={1} step="1" value={regData.dailyLimit} onChange={(e) => setRegData({ ...regData, dailyLimit: Number(e.target.value) })} />
+              </div>
+              <div className="flex items-end">
+                <NeonButton type="submit" className="w-full" isLoading={createStudent.isPending}><PlusCircle className="w-4 h-4" /> Register Student</NeonButton>
+              </div>
+            </form>
+          </GlassCard>
+        </div>
 
         <GlassCard className="p-6 text-center">
           <p className="text-slate-300 text-lg">Student lookup is disabled for agents.</p>
