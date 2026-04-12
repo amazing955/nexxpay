@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useListStudents, useUpdateStudentStatus } from "@workspace/api-client-react";
-import { GlassCard, Badge } from "@/components/ui/FuturisticElements";
+import { GlassCard, Badge, MoneyDisplay } from "@/components/ui/FuturisticElements";
 import { formatCurrency } from "@/lib/utils";
 import { Search, GraduationCap, ShieldOff, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -51,11 +51,15 @@ export default function SchoolDashboard() {
             { label: "Total Students", value: total, color: "text-primary" },
             { label: "Active Cards", value: active, color: "text-emerald-400" },
             { label: "Blocked Cards", value: blocked, color: "text-rose-400" },
-            { label: "Total Balance", value: formatCurrency(totalBalance), color: "text-amber-400" },
+            { label: "Total Balance", amount: totalBalance, color: "text-amber-400" },
           ].map((stat) => (
             <GlassCard key={stat.label} className="p-5">
               <p className="text-xs text-slate-400 mb-1">{stat.label}</p>
-              <p className={`text-2xl font-display font-black ${stat.color}`}>{stat.value}</p>
+              {"amount" in stat ? (
+                <MoneyDisplay amount={stat.amount as number} className={stat.color} />
+              ) : (
+                <p className={`text-2xl font-display font-black ${stat.color}`}>{stat.value}</p>
+              )}
             </GlassCard>
           ))}
         </div>

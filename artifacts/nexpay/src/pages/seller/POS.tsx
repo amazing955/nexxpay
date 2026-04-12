@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useGetStudentByQr, useMakePayment, useCreateWithdrawalRequest, useListWithdrawalRequests } from "@workspace/api-client-react";
-import { GlassCard, NeonButton, NeonInput } from "@/components/ui/FuturisticElements";
+import { GlassCard, NeonButton, NeonInput, MoneyDisplay } from "@/components/ui/FuturisticElements";
 import { Html5QrcodeScanner } from "html5-qrcode";
 import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -115,7 +115,7 @@ export default function SellerPOS() {
               </div>
               <div>
                 <p className="text-xs text-slate-400">My Earnings</p>
-                <p className="text-xl font-display font-black text-emerald-400">{formatCurrency(sellerBalance)}</p>
+                <MoneyDisplay amount={sellerBalance} className="text-emerald-400" />
               </div>
             </GlassCard>
             <NeonButton
@@ -179,11 +179,11 @@ export default function SellerPOS() {
                     <div className="mt-4 pt-4 border-t border-primary/20 flex justify-between items-end">
                       <div>
                         <p className="text-xs text-slate-400 mb-1">Available Balance</p>
-                        <p className="text-xl font-bold text-emerald-400">{formatCurrency(student.balance)}</p>
+                        <MoneyDisplay amount={student.balance} className="text-emerald-400" />
                       </div>
                       <div className="text-right">
                         <p className="text-xs text-slate-400 mb-1">Remaining Daily Limit</p>
-                        <p className="text-lg font-bold text-white">{formatCurrency(student.dailyLimit - student.dailySpent)}</p>
+                        <MoneyDisplay amount={student.dailyLimit - student.dailySpent} className="text-white" />
                       </div>
                     </div>
                   </div>
@@ -258,7 +258,7 @@ export default function SellerPOS() {
           </DialogHeader>
           <div className="mt-2 mb-4 p-3 bg-white/5 rounded-xl border border-white/10">
             <p className="text-xs text-slate-400 mb-1">Available Balance</p>
-            <p className="text-2xl font-display font-black text-emerald-400">{formatCurrency(sellerBalance)}</p>
+            <MoneyDisplay amount={sellerBalance} className="text-emerald-400" />
           </div>
           <form onSubmit={handleWithdrawalRequest} className="space-y-4">
             <div>

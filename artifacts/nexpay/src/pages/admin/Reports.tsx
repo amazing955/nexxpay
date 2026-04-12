@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useGetReport } from "@workspace/api-client-react";
-import { GlassCard } from "@/components/ui/FuturisticElements";
+import { GlassCard, MoneyDisplay } from "@/components/ui/FuturisticElements";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 
@@ -42,15 +42,15 @@ export default function Reports() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <GlassCard className="p-6">
                 <p className="text-sm font-medium text-muted-foreground">Total Deposits</p>
-                <p className="text-3xl font-display font-bold text-emerald-400 mt-2">{formatCurrency(report.totalDeposits)}</p>
+                <MoneyDisplay amount={report.totalDeposits} className="text-emerald-400 mt-2" />
               </GlassCard>
               <GlassCard className="p-6">
                 <p className="text-sm font-medium text-muted-foreground">Total Payments</p>
-                <p className="text-3xl font-display font-bold text-primary mt-2">{formatCurrency(report.totalPayments)}</p>
+                <MoneyDisplay amount={report.totalPayments} className="text-primary mt-2" />
               </GlassCard>
               <GlassCard className="p-6">
                 <p className="text-sm font-medium text-muted-foreground">Total Withdrawals</p>
-                <p className="text-3xl font-display font-bold text-rose-400 mt-2">{formatCurrency(report.totalWithdrawals)}</p>
+                <MoneyDisplay amount={report.totalWithdrawals} className="text-rose-400 mt-2" />
               </GlassCard>
             </div>
 

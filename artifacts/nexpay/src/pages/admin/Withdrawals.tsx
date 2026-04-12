@@ -5,7 +5,7 @@ import {
   useApproveWithdrawalRequest,
   useRejectWithdrawalRequest,
 } from "@workspace/api-client-react";
-import { GlassCard, Badge, NeonButton } from "@/components/ui/FuturisticElements";
+import { GlassCard, Badge, NeonButton, MoneyDisplay } from "@/components/ui/FuturisticElements";
 import { CheckCircle, XCircle, Clock, Bell } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
@@ -114,7 +114,7 @@ export default function AdminWithdrawals() {
                         <p className="font-bold text-white text-lg">{req.userName ?? "Unknown"}</p>
                         <Badge variant="warning">Pending</Badge>
                       </div>
-                      <p className="text-3xl font-display font-black text-amber-400">{formatCurrency(req.amount)}</p>
+                      <MoneyDisplay amount={req.amount} className="text-amber-400" />
                       {req.note && <p className="text-sm text-slate-400 mt-1">Note: {req.note}</p>}
                       <p className="text-xs text-slate-500 mt-1">{format(new Date(req.createdAt), "MMM d, yyyy • h:mm a")}</p>
                     </div>

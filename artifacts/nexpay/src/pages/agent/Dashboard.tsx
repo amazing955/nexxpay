@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useCreateStudent, useDepositFunds, useWithdrawFunds, useWithdrawSellerFunds, useListUsers, useCreateWithdrawalRequest, useListWithdrawalRequests } from "@workspace/api-client-react";
-import { GlassCard, NeonButton, NeonInput } from "@/components/ui/FuturisticElements";
+import { GlassCard, NeonButton, NeonInput, MoneyDisplay } from "@/components/ui/FuturisticElements";
 import { PlusCircle, ScanLine, Wallet, Store, AlertTriangle, GraduationCap, ArrowUpFromLine, Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
@@ -199,7 +199,7 @@ export default function AgentDashboard() {
               </div>
               <div className="flex-1">
                 <p className="text-sm text-slate-400 mb-1">Your Agent Wallet Balance</p>
-                <p className="text-3xl font-display font-black text-emerald-400">{formatCurrency(agentBalance)}</p>
+                <MoneyDisplay amount={agentBalance} className="text-emerald-400" />
                 <p className="text-xs text-slate-500 mt-1">Deposits are limited by this balance.</p>
               </div>
             </div>
@@ -351,7 +351,7 @@ export default function AgentDashboard() {
             </DialogHeader>
             <div className="mt-2 mb-4 p-3 bg-white/5 rounded-xl border border-white/10">
               <p className="text-xs text-slate-400 mb-1">Your Agent Balance</p>
-              <p className="text-2xl font-display font-black text-emerald-400">{formatCurrency(agentBalance)}</p>
+              <MoneyDisplay amount={agentBalance} className="text-emerald-400" />
             </div>
             <form onSubmit={async (e) => {
               e.preventDefault();

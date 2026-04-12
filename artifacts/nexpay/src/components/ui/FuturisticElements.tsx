@@ -1,6 +1,7 @@
 import React from "react";
 import { motion, HTMLMotionProps } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 
 export const GlassCard = React.forwardRef<HTMLDivElement, HTMLMotionProps<"div">>(
   ({ className, ...props }, ref) => {
@@ -90,6 +91,44 @@ export const Badge = ({ children, variant = "neutral" }: { children: React.React
   return (
     <span className={cn("px-2.5 py-1 rounded-full text-xs font-semibold border flex items-center w-fit", variants[variant])}>
       {children}
+    </span>
+  );
+};
+
+/**
+ * MoneyDisplay — renders a UGX currency amount and automatically scales
+ * the font size down so the full figure is always visible, even for millions.
+ *
+ * Length thresholds (formatCurrency produces "UGX X,XXX,XXX"):
+ *   ≤ 12 chars  → text-3xl  (up to UGX 999,999)
+ *   ≤ 14 chars  → text-2xl  (up to UGX 9,999,999)
+ *   ≤ 16 chars  → text-xl   (up to UGX 999,999,999)
+ *   > 16 chars  → text-lg   (billions+)
+ */
+export const MoneyDisplay = ({
+  amount,
+  className,
+}: {
+  amount: number;
+  className?: string;
+}) => {
+  const formatted = formatCurrency(amount);
+  const len = formatted.length;
+  const sizeClass =
+    len <= 12 ? "text-3xl" :
+    len <= 14 ? "text-2xl" :
+    len <= 16 ? "text-xl"  :
+                "text-lg";
+
+  return (
+    <span
+      className={cn(
+        "font-display font-black leading-tight break-all block w-full",
+        sizeClass,
+        className
+      )}
+    >
+      {formatted}
     </span>
   );
 };

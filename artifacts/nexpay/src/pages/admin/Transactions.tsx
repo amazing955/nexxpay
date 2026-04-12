@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useListTransactions, ListTransactionsType } from "@workspace/api-client-react";
-import { GlassCard, Badge } from "@/components/ui/FuturisticElements";
+import { GlassCard, Badge, MoneyDisplay } from "@/components/ui/FuturisticElements";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -63,15 +63,15 @@ export default function Transactions() {
         <div className="grid grid-cols-3 gap-4">
           <GlassCard className="p-4 text-center">
             <p className="text-xs text-emerald-400 uppercase tracking-widest font-semibold mb-1">Deposits</p>
-            <p className="text-xl font-display font-black text-emerald-400">{formatCurrency(totals.deposits)}</p>
+            <MoneyDisplay amount={totals.deposits} className="text-emerald-400" />
           </GlassCard>
           <GlassCard className="p-4 text-center">
             <p className="text-xs text-orange-400 uppercase tracking-widest font-semibold mb-1">Withdrawals</p>
-            <p className="text-xl font-display font-black text-orange-400">{formatCurrency(totals.withdrawals)}</p>
+            <MoneyDisplay amount={totals.withdrawals} className="text-orange-400" />
           </GlassCard>
           <GlassCard className="p-4 text-center">
             <p className="text-xs text-violet-400 uppercase tracking-widest font-semibold mb-1">Payments</p>
-            <p className="text-xl font-display font-black text-violet-400">{formatCurrency(totals.payments)}</p>
+            <MoneyDisplay amount={totals.payments} className="text-violet-400" />
           </GlassCard>
         </div>
 

@@ -1,6 +1,6 @@
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useGetDashboardStats } from "@workspace/api-client-react";
-import { GlassCard } from "@/components/ui/FuturisticElements";
+import { GlassCard, MoneyDisplay } from "@/components/ui/FuturisticElements";
 import { Users, GraduationCap, ArrowLeftRight, Banknote, Wallet } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
@@ -21,8 +21,8 @@ export default function AdminDashboard() {
   }
 
   const statCards = [
-    { label: "Total Balance", value: formatCurrency(stats.totalBalance), icon: Banknote, color: "text-emerald-400" },
-    { label: "Today's Volume", value: formatCurrency(stats.todayVolume), icon: ArrowLeftRight, color: "text-primary" },
+    { label: "Total Balance", amount: stats.totalBalance, icon: Banknote, color: "text-emerald-400" },
+    { label: "Today's Volume", amount: stats.todayVolume, icon: ArrowLeftRight, color: "text-primary" },
     { label: "Total Students", value: stats.totalStudents, icon: GraduationCap, color: "text-secondary" },
     { label: "Total Staff", value: stats.totalUsers, icon: Users, color: "text-amber-400" },
   ];
@@ -43,7 +43,7 @@ export default function AdminDashboard() {
             </div>
             <div>
               <p className="text-sm text-slate-400 mb-0.5">Your Admin Wallet — Funds collected from approved withdrawals</p>
-              <p className="text-4xl font-display font-black text-amber-400">{formatCurrency(user?.balance ?? 0)}</p>
+              <MoneyDisplay amount={user?.balance ?? 0} className="text-amber-400" />
             </div>
           </div>
         </GlassCard>
@@ -52,12 +52,16 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {statCards.map((stat, idx) => (
             <GlassCard key={idx} className="p-6">
-              <div className="flex justify-between items-start">
-                <div>
+              <div className="flex justify-between items-start gap-3">
+                <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
-                  <p className="text-3xl font-display font-bold text-white mt-2">{stat.value}</p>
+                  {"amount" in stat ? (
+                    <MoneyDisplay amount={stat.amount as number} className={`mt-2 ${stat.color}`} />
+                  ) : (
+                    <p className={`text-3xl font-display font-bold mt-2 ${stat.color}`}>{stat.value}</p>
+                  )}
                 </div>
-                <div className={`p-3 rounded-xl bg-white/5 border border-white/10 ${stat.color}`}>
+                <div className={`p-3 rounded-xl bg-white/5 border border-white/10 flex-shrink-0 ${stat.color}`}>
                   <stat.icon size={24} />
                 </div>
               </div>
