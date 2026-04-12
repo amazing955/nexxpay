@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://1a4a7dd0-013a-47bd-bc65-61fa2ae46b44-00-21rmcmq5h9u4o.spock.replit.dev/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <lastmod>2026-04-12</lastmod>
+  </url>
+  <url>
+    <loc>https://1a4a7dd0-013a-47bd-bc65-61fa2ae46b44-00-21rmcmq5h9u4o.spock.replit.dev/login</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <lastmod>2026-04-12</lastmod>
+  </url>
+</urlset>

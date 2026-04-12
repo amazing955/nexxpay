@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /agent
+Disallow: /seller
+Disallow: /school
+
+Sitemap: https://1a4a7dd0-013a-47bd-bc65-61fa2ae46b44-00-21rmcmq5h9u4o.spock.replit.dev/sitemap.xml
