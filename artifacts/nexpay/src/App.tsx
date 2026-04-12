@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
+import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 
 // Pages
 import Welcome from "./pages/Welcome";
@@ -98,6 +99,7 @@ function App() {
           <TooltipProvider>
             <Router />
             <Toaster />
+            <PWAInstallPrompt />
           </TooltipProvider>
         </AuthProvider>
       </WouterRouter>
