@@ -2,7 +2,7 @@ import { pgTable, serial, text, timestamp, pgEnum, numeric } from "drizzle-orm/p
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-export const roleEnum = pgEnum("role", ["admin", "agent", "seller"]);
+export const roleEnum = pgEnum("role", ["admin", "agent", "seller", "school"]);
 export const statusEnum = pgEnum("status", ["active", "suspended"]);
 
 export const usersTable = pgTable("users", {

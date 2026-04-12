@@ -27,11 +27,12 @@ function formatStudent(student: any) {
   };
 }
 
-router.get("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
+router.get("/", requireAuth(["admin", "agent", "school"]), async (req: AuthRequest, res) => {
   const { search, status, schoolName } = req.query as Record<string, string>;
   const conditions: SQL[] = [];
   if (status) conditions.push(eq(studentsTable.status, status as any));
   if (schoolName) conditions.push(eq(studentsTable.schoolName, schoolName));
+  if (req.userRole === "school" && req.user?.fullName) conditions.push(eq(studentsTable.schoolName, req.user.fullName));
   let students = await db.select().from(studentsTable).where(conditions.length ? and(...conditions) : undefined);
   if (search) {
     students = students.filter(s =>
@@ -64,7 +65,7 @@ router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) 
     schoolName,
     qrCode,
     balance: "0",
-    dailyLimit: dailyLimit?.toString() || "500",
+    dailyLimit: dailyLimit?.toString() || "50000",
     dailySpent: "0",
     dailySpentDate: today,
     status: "active",
@@ -73,19 +74,27 @@ router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) 
   res.status(201).json(formatStudent(student));
 });
 
-router.get("/qr/:qrCode", requireAuth(["admin", "agent", "seller"]), async (req: AuthRequest, res) => {
+router.get("/qr/:qrCode", requireAuth(["admin", "agent", "seller", "school"]), async (req: AuthRequest, res) => {
   const [student] = await db.select().from(studentsTable).where(eq(studentsTable.qrCode, req.params.qrCode));
   if (!student) {
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
   }
+  if (req.userRole === "school" && req.user?.fullName && student.schoolName !== req.user.fullName) {
+    res.status(403).json({ error: "Forbidden", message: "You can only view your own school students" });
+    return;
+  }
   res.json(formatStudent(student));
 });
 
-router.get("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
+router.get("/:id", requireAuth(["admin", "agent", "school"]), async (req: AuthRequest, res) => {
   const [student] = await db.select().from(studentsTable).where(eq(studentsTable.id, parseInt(req.params.id)));
   if (!student) {
     res.status(404).json({ error: "Not Found", message: "Student not found" });
+    return;
+  }
+  if (req.userRole === "school" && req.user?.fullName && student.schoolName !== req.user.fullName) {
+    res.status(403).json({ error: "Forbidden", message: "You can only view your own school students" });
     return;
   }
   res.json(formatStudent(student));
