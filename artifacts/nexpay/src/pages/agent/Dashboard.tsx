@@ -47,14 +47,7 @@ function QRScanModal({
       qrRef.current = scanner;
       setScanning(true);
       setError("");
-      await scanner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => {
-          onQrDetected(decodedText);
-        },
-        () => {}
-      );
+      await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } }, (decodedText) => onQrDetected(decodedText), () => {});
     } catch {
       setError("Camera not available. Ask a student to present the card again.");
       setScanning(false);
@@ -93,7 +86,7 @@ export default function AgentDashboard() {
   const [selectedStudent, setSelectedStudent] = useState<{ id: number; fullName: string; studentId: string; balance: number; status: string } | null>(null);
   const [selectedSeller, setSelectedSeller] = useState<SellerInfo | null>(null);
   const [sellerSearch, setSellerSearch] = useState("");
-  const [regData, setRegData] = useState({ fullName: "", studentId: "", phone: "", dailyLimit: 50000 });
+  const [regData, setRegData] = useState({ fullName: "", studentId: "", phone: "", schoolName: "", dailyLimit: 50000 });
   const [transData, setTransData] = useState({ amount: 0, pin: "" });
   const [sellerWithdrawData, setSellerWithdrawData] = useState({ amount: 0, pin: "" });
 
@@ -116,7 +109,7 @@ export default function AgentDashboard() {
       await createStudent.mutateAsync({ data: regData });
       toast({ title: "Success", description: "Student registered successfully." });
       setActiveModal(null);
-      setRegData({ fullName: "", studentId: "", phone: "", dailyLimit: 50000 });
+      setRegData({ fullName: "", studentId: "", phone: "", schoolName: "", dailyLimit: 50000 });
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, studentsTable, usersTable } from "@workspace/db";
+import { db, studentsTable } from "@workspace/db";
 import { eq, and, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { randomBytes } from "crypto";
@@ -16,6 +16,7 @@ function formatStudent(student: any) {
     studentId: student.studentId,
     fullName: student.fullName,
     phone: student.phone,
+    schoolName: student.schoolName,
     qrCode: student.qrCode,
     balance: parseFloat(student.balance || "0"),
     dailyLimit: parseFloat(student.dailyLimit || "500"),
@@ -27,23 +28,25 @@ function formatStudent(student: any) {
 }
 
 router.get("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
-  const { search, status } = req.query as Record<string, string>;
+  const { search, status, schoolName } = req.query as Record<string, string>;
   const conditions: SQL[] = [];
   if (status) conditions.push(eq(studentsTable.status, status as any));
+  if (schoolName) conditions.push(eq(studentsTable.schoolName, schoolName));
   let students = await db.select().from(studentsTable).where(conditions.length ? and(...conditions) : undefined);
   if (search) {
     students = students.filter(s =>
       s.fullName.toLowerCase().includes(search.toLowerCase()) ||
       s.studentId.toLowerCase().includes(search.toLowerCase()) ||
-      s.phone.includes(search)
+      s.phone.includes(search) ||
+      s.schoolName.toLowerCase().includes(search.toLowerCase())
     );
   }
   res.json(students.map(formatStudent));
 });
 
 router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
-  const { fullName, studentId, phone, dailyLimit } = req.body;
-  if (!fullName || !studentId || !phone) {
+  const { fullName, studentId, phone, schoolName, dailyLimit } = req.body;
+  if (!fullName || !studentId || !phone || !schoolName) {
     res.status(400).json({ error: "Bad Request", message: "Missing required fields" });
     return;
   }
@@ -58,6 +61,7 @@ router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) 
     fullName,
     studentId,
     phone,
+    schoolName,
     qrCode,
     balance: "0",
     dailyLimit: dailyLimit?.toString() || "500",
@@ -88,10 +92,11 @@ router.get("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res
 });
 
 router.put("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
-  const { fullName, phone, dailyLimit } = req.body;
+  const { fullName, phone, schoolName, dailyLimit } = req.body;
   const updates: any = {};
   if (fullName) updates.fullName = fullName;
   if (phone) updates.phone = phone;
+  if (schoolName) updates.schoolName = schoolName;
   if (dailyLimit !== undefined) updates.dailyLimit = dailyLimit.toString();
   const [student] = await db.update(studentsTable).set(updates).where(eq(studentsTable.id, parseInt(req.params.id))).returning();
   if (!student) {
@@ -103,7 +108,7 @@ router.put("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res
 
 router.patch("/:id/status", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
   const { status } = req.body;
-  if (!status || !["active", "suspended"].includes(status)) {
+  if (!status || !["active", "blocked"].includes(status)) {
     res.status(400).json({ error: "Bad Request", message: "Invalid status" });
     return;
   }

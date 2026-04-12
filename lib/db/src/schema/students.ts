@@ -3,13 +3,14 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
 
-export const studentStatusEnum = pgEnum("student_status", ["active", "suspended"]);
+export const studentStatusEnum = pgEnum("student_status", ["active", "blocked"]);
 
 export const studentsTable = pgTable("students", {
   id: serial("id").primaryKey(),
   studentId: text("student_id").notNull().unique(),
   fullName: text("full_name").notNull(),
   phone: text("phone").notNull(),
+  schoolName: text("school_name").notNull(),
   qrCode: text("qr_code").notNull().unique(),
   balance: numeric("balance", { precision: 12, scale: 2 }).notNull().default("0"),
   dailyLimit: numeric("daily_limit", { precision: 12, scale: 2 }).notNull().default("500"),
