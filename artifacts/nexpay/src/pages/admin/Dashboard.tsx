@@ -1,12 +1,14 @@
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { useGetDashboardStats } from "@workspace/api-client-react";
 import { GlassCard } from "@/components/ui/FuturisticElements";
-import { Users, GraduationCap, ArrowLeftRight, Banknote } from "lucide-react";
+import { Users, GraduationCap, ArrowLeftRight, Banknote, Wallet } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function AdminDashboard() {
   const { data: stats, isLoading } = useGetDashboardStats();
+  const { user } = useAuth();
 
   if (isLoading || !stats) {
     return (
@@ -32,6 +34,19 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-display font-bold text-white">Overview</h1>
           <p className="text-muted-foreground mt-1">System-wide metrics and real-time statistics.</p>
         </div>
+
+        {/* Admin Wallet Balance */}
+        <GlassCard className="p-5 border-amber-500/20 bg-gradient-to-r from-amber-500/5 to-transparent">
+          <div className="flex items-center gap-5">
+            <div className="w-14 h-14 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center flex-shrink-0">
+              <Wallet className="w-7 h-7 text-amber-400" />
+            </div>
+            <div>
+              <p className="text-sm text-slate-400 mb-0.5">Your Admin Wallet — Funds collected from approved withdrawals</p>
+              <p className="text-4xl font-display font-black text-amber-400">{formatCurrency(user?.balance ?? 0)}</p>
+            </div>
+          </div>
+        </GlassCard>
 
         {/* Top Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
