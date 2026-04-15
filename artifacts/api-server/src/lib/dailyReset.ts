@@ -1,6 +1,7 @@
 import { db, studentsTable } from "@workspace/db";
 import { logger } from "./logger.js";
 import { logEvent } from "./systemLog.js";
+import { runDataRetention } from "./dataRetention.js";
 
 /**
  * Returns the current "reset day" key as a YYYY-MM-DD string.
@@ -47,6 +48,13 @@ async function runDailyReset() {
     details: { resetKey: key },
     ipAddress: "system",
   });
+
+  // Run data retention cleanup immediately after the daily reset
+  try {
+    await runDataRetention();
+  } catch (err) {
+    logger.error({ err }, "Data retention cleanup failed");
+  }
 }
 
 /**

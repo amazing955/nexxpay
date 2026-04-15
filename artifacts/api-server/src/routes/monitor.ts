@@ -3,6 +3,7 @@ import os from "os";
 import cluster from "cluster";
 import { requireAuth, type AuthRequest } from "../middlewares/requireAuth.js";
 import { getRequestMetrics } from "../lib/metrics.js";
+import { runDataRetention } from "../lib/dataRetention.js";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 
@@ -29,7 +30,7 @@ router.get("/monitor", requireAuth(["admin"]), async (req: AuthRequest, res) => 
   try {
     const [cpuPercent, dbResult] = await Promise.all([
       sampleCpuPercent(),
-      // DB ping + active connections + table sizes
+      // DB ping + active connections + table sizes + row counts
       db.execute(sql`
         SELECT
           (SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database() AND state IS NOT NULL) AS active_connections,
@@ -37,7 +38,12 @@ router.get("/monitor", requireAuth(["admin"]), async (req: AuthRequest, res) => 
           (SELECT count(*)::bigint FROM transactions) AS total_transactions,
           (SELECT count(*)::bigint FROM transactions WHERE created_at >= CURRENT_DATE) AS today_transactions,
           (SELECT coalesce(sum(balance), 0)::bigint FROM students) AS total_student_balance,
-          (SELECT pg_size_pretty(pg_database_size(current_database()))) AS db_size
+          (SELECT pg_size_pretty(pg_database_size(current_database()))) AS db_size,
+          (SELECT pg_database_size(current_database())::bigint) AS db_size_bytes,
+          (SELECT count(*)::bigint FROM system_logs) AS system_log_count,
+          (SELECT count(*)::bigint FROM system_logs WHERE created_at < now() - interval '90 days') AS system_logs_purgeable,
+          (SELECT count(*)::bigint FROM parent_topups WHERE status != 'pending') AS topups_purgeable,
+          (SELECT count(*)::bigint FROM withdrawal_requests WHERE status != 'pending') AS withdrawals_purgeable
       `),
     ]);
 
@@ -133,13 +139,30 @@ router.get("/monitor", requireAuth(["admin"]), async (req: AuthRequest, res) => 
         activeConnections: parseInt(dbRow.active_connections ?? "0"),
         avgQueryMs,
         dbSize: dbRow.db_size ?? "N/A",
+        dbSizeBytes: parseInt(dbRow.db_size_bytes ?? "0"),
         totalTransactions: parseInt(dbRow.total_transactions ?? "0"),
         todayTransactions: parseInt(dbRow.today_transactions ?? "0"),
         totalStudentBalance: parseInt(dbRow.total_student_balance ?? "0"),
+        retention: {
+          systemLogCount: parseInt(dbRow.system_log_count ?? "0"),
+          systemLogsPurgeable: parseInt(dbRow.system_logs_purgeable ?? "0"),
+          topupsPurgeable: parseInt(dbRow.topups_purgeable ?? "0"),
+          withdrawalsPurgeable: parseInt(dbRow.withdrawals_purgeable ?? "0"),
+        },
       },
     });
   } catch (err) {
     res.status(500).json({ error: "Internal Server Error", message: "Failed to collect metrics" });
+  }
+});
+
+// POST /api/admin/cleanup — Manually trigger data retention now (admin only)
+router.post("/cleanup", requireAuth(["admin"]), async (_req: AuthRequest, res) => {
+  try {
+    await runDataRetention();
+    res.json({ success: true, message: "Data retention cleanup completed successfully." });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal Server Error", message: err?.message ?? "Cleanup failed" });
   }
 });
 

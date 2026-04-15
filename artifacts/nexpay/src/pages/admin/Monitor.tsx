@@ -15,6 +15,7 @@ import {
   ArrowLeftRight,
   Clock,
   Zap,
+  Trash2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -34,9 +35,16 @@ type MonitorData = {
     activeConnections: number;
     avgQueryMs: number;
     dbSize: string;
+    dbSizeBytes: number;
     totalTransactions: number;
     todayTransactions: number;
     totalStudentBalance: number;
+    retention: {
+      systemLogCount: number;
+      systemLogsPurgeable: number;
+      topupsPurgeable: number;
+      withdrawalsPurgeable: number;
+    };
   };
 };
 
@@ -152,6 +160,8 @@ export default function AdminMonitor() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
+  const [cleanupMsg, setCleanupMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const fetch_data = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -173,6 +183,30 @@ export default function AdminMonitor() {
       setRefreshing(false);
     }
   }, []);
+
+  const runCleanup = useCallback(async () => {
+    setCleaning(true);
+    setCleanupMsg(null);
+    const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const token = localStorage.getItem("nexpay_token");
+    try {
+      const resp = await fetch(`${BASE}/api/admin/cleanup`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await resp.json();
+      if (resp.ok) {
+        setCleanupMsg({ ok: true, text: "Cleanup complete — old records purged." });
+        fetch_data(true);
+      } else {
+        setCleanupMsg({ ok: false, text: json.message ?? "Cleanup failed." });
+      }
+    } catch {
+      setCleanupMsg({ ok: false, text: "Network error during cleanup." });
+    } finally {
+      setCleaning(false);
+    }
+  }, [fetch_data]);
 
   useEffect(() => {
     fetch_data();
@@ -441,6 +475,64 @@ export default function AdminMonitor() {
                   </div>
                 </GlassCard>
               </div>
+
+              {/* Data Retention */}
+              <GlassCard className="p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-5">
+                  <div className="flex items-center gap-2">
+                    <Trash2 className="w-5 h-5 text-rose-400" />
+                    <h2 className="font-semibold text-white">Data Retention</h2>
+                  </div>
+                  <div className="sm:ml-auto flex items-center gap-3">
+                    {cleanupMsg && (
+                      <span className={`text-xs font-medium ${cleanupMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
+                        {cleanupMsg.ok ? <CheckCircle2 className="inline w-3.5 h-3.5 mr-1" /> : <XCircle className="inline w-3.5 h-3.5 mr-1" />}
+                        {cleanupMsg.text}
+                      </span>
+                    )}
+                    <button
+                      onClick={runCleanup}
+                      disabled={cleaning}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium border border-rose-500/30 text-rose-300 hover:bg-rose-500/10 disabled:opacity-50 transition-colors"
+                    >
+                      <Trash2 className={`w-4 h-4 ${cleaning ? "animate-pulse" : ""}`} />
+                      {cleaning ? "Cleaning..." : "Run Cleanup Now"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Policy legend */}
+                <div className="mb-5 p-3 rounded-xl bg-white/[0.02] border border-white/5 text-xs text-slate-400 space-y-1">
+                  <p><span className="text-rose-400 font-semibold">System Logs</span> — purged after <span className="text-white">90 days</span>. Runs automatically every morning at 06:00 EAT.</p>
+                  <p><span className="text-amber-400 font-semibold">Resolved Requests</span> — parent top-ups &amp; withdrawal requests purged after <span className="text-white">180 days</span>. Pending ones are kept indefinitely.</p>
+                  <p><span className="text-emerald-400 font-semibold">Transactions</span> — <span className="text-white">never deleted</span>. Financial records are permanent.</p>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="bg-white/[0.03] rounded-xl p-4 border border-white/5 space-y-1">
+                    <p className="text-xs text-slate-400">System Logs Total</p>
+                    <p className="text-xl font-bold font-mono text-white">{data.database.retention.systemLogCount.toLocaleString()}</p>
+                  </div>
+                  <div className={`rounded-xl p-4 border space-y-1 ${data.database.retention.systemLogsPurgeable > 0 ? "border-rose-500/20 bg-rose-500/5" : "border-white/5 bg-white/[0.03]"}`}>
+                    <p className="text-xs text-slate-400">Logs Ready to Purge</p>
+                    <p className={`text-xl font-bold font-mono ${data.database.retention.systemLogsPurgeable > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                      {data.database.retention.systemLogsPurgeable.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className={`rounded-xl p-4 border space-y-1 ${data.database.retention.topupsPurgeable > 0 ? "border-amber-500/20 bg-amber-500/5" : "border-white/5 bg-white/[0.03]"}`}>
+                    <p className="text-xs text-slate-400">Top-ups to Archive</p>
+                    <p className={`text-xl font-bold font-mono ${data.database.retention.topupsPurgeable > 0 ? "text-amber-400" : "text-emerald-400"}`}>
+                      {data.database.retention.topupsPurgeable.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className={`rounded-xl p-4 border space-y-1 ${data.database.retention.withdrawalsPurgeable > 0 ? "border-amber-500/20 bg-amber-500/5" : "border-white/5 bg-white/[0.03]"}`}>
+                    <p className="text-xs text-slate-400">Withdrawals to Archive</p>
+                    <p className={`text-xl font-bold font-mono ${data.database.retention.withdrawalsPurgeable > 0 ? "text-amber-400" : "text-emerald-400"}`}>
+                      {data.database.retention.withdrawalsPurgeable.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+              </GlassCard>
 
               {/* Server Info */}
               <GlassCard className="p-6">
