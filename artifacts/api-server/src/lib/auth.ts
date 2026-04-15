@@ -1,10 +1,15 @@
-import { createHash, createHmac, timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
+import bcrypt from "bcryptjs";
 
 const SECRET = process.env.SESSION_SECRET || "nexpay_secret_key_v1_change_in_production";
+const BCRYPT_ROUNDS = 12;
 
-export function hashPassword(password: string): string {
-  const salt = "nexpay_salt_v1";
-  return createHash("sha256").update(password + salt).digest("hex");
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, BCRYPT_ROUNDS);
+}
+
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  return bcrypt.compare(password, hash);
 }
 
 function sign(payload: string): string {

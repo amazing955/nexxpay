@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { verifyPassword } from "../lib/auth.js";
 import { db, studentsTable, transactionsTable, usersTable } from "@workspace/db";
 import { eq, and, desc, sql, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
@@ -162,7 +163,8 @@ router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthReques
     return;
   }
   const [performer] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
-  if (!performer || performer.pin !== pin) {
+  const pinValid = performer?.pin ? await verifyPassword(String(pin), performer.pin) : false;
+  if (!performer || !pinValid) {
     res.status(403).json({ error: "Forbidden", message: "Invalid PIN" });
     return;
   }
@@ -307,7 +309,8 @@ router.post("/withdraw-seller", requireAuth(["admin", "agent"]), async (req: Aut
     return;
   }
   const [performer] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
-  if (!performer || performer.pin !== pin) {
+  const pinValid = performer?.pin ? await verifyPassword(String(pin), performer.pin) : false;
+  if (!performer || !pinValid) {
     res.status(403).json({ error: "Forbidden", message: "Invalid PIN" });
     return;
   }

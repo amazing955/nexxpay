@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq, and, SQL } from "drizzle-orm";
-import { hashPassword } from "../lib/auth.js";
+import { hashPassword, verifyPassword } from "../lib/auth.js";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
 
@@ -47,13 +47,14 @@ router.post("/", requireAuth(["admin"]), async (req: AuthRequest, res) => {
     res.status(400).json({ error: "Bad Request", message: "Username already exists" });
     return;
   }
+  const pinHash = pin ? await hashPassword(String(pin)) : null;
   const [user] = await db.insert(usersTable).values({
     username,
-    passwordHash: hashPassword(password),
+    passwordHash: await hashPassword(password),
     fullName,
     role,
     status: "active",
-    pin: pin || null,
+    pin: pinHash,
     phone: phone?.trim() || null,
   }).returning();
   const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
@@ -83,8 +84,8 @@ router.put("/:id", requireAuth(["admin"]), async (req: AuthRequest, res) => {
   if (username) updates.username = username;
   if (fullName) updates.fullName = fullName;
   if (role) updates.role = role;
-  if (password) updates.passwordHash = hashPassword(password);
-  if (pin !== undefined) updates.pin = pin;
+  if (password) updates.passwordHash = await hashPassword(password);
+  if (pin !== undefined) updates.pin = pin ? await hashPassword(String(pin)) : null;
   const [user] = await db.update(usersTable).set(updates).where(eq(usersTable.id, parseInt(req.params.id))).returning();
   if (!user) {
     res.status(404).json({ error: "Not Found", message: "User not found" });
@@ -140,8 +141,8 @@ router.patch("/:id/reset-credentials", requireAuth(["admin"]), async (req: AuthR
     return;
   }
   const updates: any = {};
-  if (newPassword) updates.passwordHash = hashPassword(newPassword);
-  if (newPin !== undefined) updates.pin = newPin;
+  if (newPassword) updates.passwordHash = await hashPassword(newPassword);
+  if (newPin !== undefined) updates.pin = await hashPassword(String(newPin));
   await db.update(usersTable).set(updates).where(eq(usersTable.id, id));
   const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
   await logEvent({

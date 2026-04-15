@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { hashPassword, createSession, destroySession } from "../lib/auth.js";
+import { hashPassword, verifyPassword, createSession, destroySession } from "../lib/auth.js";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
 
@@ -30,7 +30,8 @@ router.post("/login", async (req, res) => {
     return;
   }
   const [user] = await db.select().from(usersTable).where(eq(usersTable.username, username));
-  if (!user || user.passwordHash !== hashPassword(password)) {
+  const valid = user ? await verifyPassword(password, user.passwordHash) : false;
+  if (!user || !valid) {
     await logEvent({
       action: "LOGIN_FAILED",
       details: { username },
@@ -77,13 +78,13 @@ router.patch("/change-password", requireAuth(), async (req: AuthRequest, res) =>
     res.status(404).json({ error: "Not Found", message: "User not found" });
     return;
   }
-  if (user.passwordHash !== hashPassword(oldPassword)) {
+  if (!await verifyPassword(oldPassword, user.passwordHash)) {
     res.status(401).json({ error: "Unauthorized", message: "Current password is incorrect" });
     return;
   }
   await db
     .update(usersTable)
-    .set({ passwordHash: hashPassword(newPassword) })
+    .set({ passwordHash: await hashPassword(newPassword) })
     .where(eq(usersTable.id, req.userId!));
   await logEvent({
     action: "PASSWORD_CHANGED",
