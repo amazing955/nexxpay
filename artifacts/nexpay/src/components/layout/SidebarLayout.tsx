@@ -123,8 +123,12 @@ export function SidebarLayout({
 
       <div className="p-4 border-t border-white/10">
         <div className="bg-white/5 rounded-xl p-3 mb-3 flex items-center gap-3 border border-white/5">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-bold text-white flex-shrink-0">
-            {user?.fullName.charAt(0)}
+          <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center font-bold text-white"
+            style={{ background: user?.avatarUrl ? "transparent" : "linear-gradient(135deg, #00c8ff, #0066ff)" }}>
+            {user?.avatarUrl
+              ? <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
+              : user?.fullName.charAt(0)
+            }
           </div>
           <div className="overflow-hidden min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">{user?.fullName}</p>
@@ -218,8 +222,12 @@ export function SidebarLayout({
                 </span>
               </Link>
             )}
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-bold text-white text-sm">
-              {user?.fullName.charAt(0)}
+            <div className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center font-bold text-white text-sm"
+              style={{ background: user?.avatarUrl ? "transparent" : "linear-gradient(135deg, #00c8ff, #0066ff)" }}>
+              {user?.avatarUrl
+                ? <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
+                : user?.fullName.charAt(0)
+              }
             </div>
           </div>
         </header>

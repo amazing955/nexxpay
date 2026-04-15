@@ -15,6 +15,7 @@ export const usersTable = pgTable("users", {
   pin: text("pin"),
   phone: text("phone"),
   balance: numeric("balance").notNull().default("0"),
+  avatarUrl: text("avatar_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

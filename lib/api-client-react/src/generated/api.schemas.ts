@@ -47,6 +47,7 @@ export interface User {
   balance: number;
   createdAt: string;
   phone?: string;
+  avatarUrl?: string;
 }
 
 export interface LoginResponse {

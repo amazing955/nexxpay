@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -11,9 +11,14 @@ import {
   AlertCircle,
   Settings,
   Monitor,
+  Camera,
+  Trash2,
+  Upload,
+  User,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface AccountSettingsProps {
   open: boolean;
@@ -21,10 +26,34 @@ interface AccountSettingsProps {
 }
 
 type PasswordState = "idle" | "loading" | "success" | "error";
+type AvatarState = "idle" | "loading" | "success" | "error";
+
+function compressImage(file: File, maxSizePx = 256): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const canvas = document.createElement("canvas");
+      const size = Math.min(img.width, img.height, maxSizePx);
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d")!;
+      const sx = (img.width - Math.min(img.width, img.height)) / 2;
+      const sy = (img.height - Math.min(img.width, img.height)) / 2;
+      const sSize = Math.min(img.width, img.height);
+      ctx.drawImage(img, sx, sy, sSize, sSize, 0, 0, size, size);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
 
 export function AccountSettings({ open, onClose }: AccountSettingsProps) {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
+  const queryClient = useQueryClient();
 
   // Password form state
   const [oldPw, setOldPw] = useState("");
@@ -36,6 +65,12 @@ export function AccountSettings({ open, onClose }: AccountSettingsProps) {
   const [pwStatus, setPwStatus] = useState<PasswordState>("idle");
   const [pwMessage, setPwMessage] = useState("");
 
+  // Avatar state
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarStatus, setAvatarStatus] = useState<AvatarState>("idle");
+  const [avatarMessage, setAvatarMessage] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const resetForm = () => {
     setOldPw("");
     setNewPw("");
@@ -45,6 +80,9 @@ export function AccountSettings({ open, onClose }: AccountSettingsProps) {
     setShowOld(false);
     setShowNew(false);
     setShowConfirm(false);
+    setAvatarPreview(null);
+    setAvatarStatus("idle");
+    setAvatarMessage("");
   };
 
   const handleClose = () => {
@@ -106,6 +144,83 @@ export function AccountSettings({ open, onClose }: AccountSettingsProps) {
     }
   };
 
+  const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!fileInputRef.current) fileInputRef.current = e.target;
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setAvatarStatus("error");
+      setAvatarMessage("Only image files are accepted");
+      return;
+    }
+    try {
+      const dataUrl = await compressImage(file);
+      setAvatarPreview(dataUrl);
+      setAvatarStatus("idle");
+      setAvatarMessage("");
+    } catch {
+      setAvatarStatus("error");
+      setAvatarMessage("Could not read that image — please try another.");
+    }
+  }, []);
+
+  const handleAvatarUpload = async () => {
+    if (!avatarPreview) return;
+    setAvatarStatus("loading");
+    setAvatarMessage("");
+    try {
+      const token = localStorage.getItem("nexpay_token");
+      const res = await fetch("/api/auth/upload-avatar", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ avatarDataUrl: avatarPreview }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setAvatarStatus("success");
+        setAvatarMessage("Profile picture updated!");
+        setAvatarPreview(null);
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      } else {
+        setAvatarStatus("error");
+        setAvatarMessage(data.message || "Upload failed");
+      }
+    } catch {
+      setAvatarStatus("error");
+      setAvatarMessage("Network error. Please try again.");
+    }
+  };
+
+  const handleAvatarRemove = async () => {
+    setAvatarStatus("loading");
+    setAvatarMessage("");
+    try {
+      const token = localStorage.getItem("nexpay_token");
+      const res = await fetch("/api/auth/avatar", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setAvatarStatus("success");
+        setAvatarMessage("Profile picture removed.");
+        setAvatarPreview(null);
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      } else {
+        setAvatarStatus("error");
+        setAvatarMessage("Could not remove avatar");
+      }
+    } catch {
+      setAvatarStatus("error");
+      setAvatarMessage("Network error. Please try again.");
+    }
+  };
+
+  const currentAvatar = avatarPreview || user?.avatarUrl || null;
+
   const themes: { id: "dark" | "light"; label: string; icon: typeof Moon; desc: string }[] = [
     { id: "dark", label: "Dark", icon: Moon, desc: "Deep navy — easier on the eyes at night" },
     { id: "light", label: "Light", icon: Sun, desc: "Clean & bright — great in daylight" },
@@ -159,6 +274,143 @@ export function AccountSettings({ open, onClose }: AccountSettingsProps) {
 
             {/* Scrollable body */}
             <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6">
+
+              {/* ── Profile Picture ── */}
+              <section>
+                <div className="flex items-center gap-2 mb-4">
+                  <Camera size={15} className="text-primary" />
+                  <h3 className="text-xs font-bold tracking-widest text-muted-foreground uppercase">Profile Picture</h3>
+                </div>
+
+                {/* Avatar preview */}
+                <div className="flex flex-col items-center gap-4">
+                  <div className="relative group">
+                    <div
+                      className="w-24 h-24 rounded-full overflow-hidden flex items-center justify-center text-3xl font-bold cursor-pointer"
+                      style={{
+                        background: currentAvatar ? "transparent" : "linear-gradient(135deg, #00c8ff22, #0066ff33)",
+                        border: "2px solid rgba(0,200,255,0.3)",
+                        boxShadow: "0 0 24px rgba(0,200,255,0.15)",
+                      }}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      {currentAvatar ? (
+                        <img
+                          src={currentAvatar}
+                          alt="Profile"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-primary/70">
+                          {user?.fullName?.charAt(0)?.toUpperCase() || <User size={36} />}
+                        </span>
+                      )}
+                    </div>
+                    {/* Hover overlay */}
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="absolute inset-0 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      style={{ background: "rgba(0,0,0,0.55)" }}
+                      title="Change photo"
+                    >
+                      <Camera size={20} className="text-white" />
+                    </button>
+                  </div>
+
+                  {/* Hidden file input */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleFileSelect}
+                  />
+
+                  {/* If preview is staged but not saved yet */}
+                  {avatarPreview && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="w-full rounded-xl px-3 py-2.5 text-xs font-medium text-center"
+                      style={{ background: "rgba(0,200,255,0.08)", border: "1px solid rgba(0,200,255,0.2)", color: "#7dd3fc" }}
+                    >
+                      New photo selected — tap "Save Photo" to apply
+                    </motion.div>
+                  )}
+
+                  {/* Action buttons */}
+                  <div className="flex gap-2 w-full">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={avatarStatus === "loading"}
+                      className="flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition hover:opacity-80 disabled:opacity-50"
+                      style={{ background: "rgba(0,200,255,0.1)", border: "1px solid rgba(0,200,255,0.25)", color: "#7dd3fc" }}
+                    >
+                      <Upload size={13} />
+                      Choose Photo
+                    </button>
+
+                    {avatarPreview && (
+                      <button
+                        type="button"
+                        onClick={handleAvatarUpload}
+                        disabled={avatarStatus === "loading"}
+                        className="flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                        style={{ background: "linear-gradient(90deg, #00c8ff, #0066ff)" }}
+                      >
+                        {avatarStatus === "loading" ? (
+                          <span className="h-3 w-3 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                        ) : (
+                          <CheckCircle2 size={13} />
+                        )}
+                        Save Photo
+                      </button>
+                    )}
+
+                    {!avatarPreview && user?.avatarUrl && (
+                      <button
+                        type="button"
+                        onClick={handleAvatarRemove}
+                        disabled={avatarStatus === "loading"}
+                        className="flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition hover:opacity-80 disabled:opacity-50"
+                        style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#f87171" }}
+                      >
+                        {avatarStatus === "loading" ? (
+                          <span className="h-3 w-3 rounded-full border-2 border-red-400 border-t-transparent animate-spin" />
+                        ) : (
+                          <Trash2 size={13} />
+                        )}
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Avatar status message */}
+                  <AnimatePresence mode="wait">
+                    {avatarMessage && (
+                      <motion.div
+                        key={avatarStatus + avatarMessage}
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        className="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium"
+                        style={{
+                          background: avatarStatus === "success" ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)",
+                          border: avatarStatus === "success" ? "1px solid rgba(16,185,129,0.3)" : "1px solid rgba(239,68,68,0.3)",
+                          color: avatarStatus === "success" ? "#34d399" : "#f87171",
+                        }}
+                      >
+                        {avatarStatus === "success" ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />}
+                        {avatarMessage}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </section>
+
+              {/* Divider */}
+              <div className="border-t border-white/8" />
 
               {/* Theme Section */}
               <section>

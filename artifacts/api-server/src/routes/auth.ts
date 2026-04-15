@@ -7,6 +7,22 @@ import { logEvent } from "../lib/systemLog.js";
 
 const router = Router();
 
+const MAX_AVATAR_BYTES = 600_000; // ~600 KB base64 limit
+
+function shapeUser(user: typeof usersTable.$inferSelect) {
+  return {
+    id: user.id,
+    username: user.username,
+    fullName: user.fullName,
+    role: user.role,
+    status: user.status,
+    balance: parseFloat(user.balance || "0"),
+    createdAt: user.createdAt.toISOString(),
+    phone: user.phone ?? undefined,
+    avatarUrl: user.avatarUrl ?? undefined,
+  };
+}
+
 router.post("/login", async (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
@@ -35,18 +51,7 @@ router.post("/login", async (req, res) => {
     details: { role: user.role },
     ipAddress: req.ip,
   });
-  res.json({
-    user: {
-      id: user.id,
-      username: user.username,
-      fullName: user.fullName,
-      role: user.role,
-      status: user.status,
-      balance: parseFloat(user.balance || "0"),
-      createdAt: user.createdAt.toISOString(),
-    },
-    token,
-  });
+  res.json({ user: shapeUser(user), token });
 });
 
 router.post("/logout", async (req, res) => {
@@ -90,21 +95,58 @@ router.patch("/change-password", requireAuth(), async (req: AuthRequest, res) =>
   res.json({ success: true, message: "Password changed successfully" });
 });
 
+router.patch("/upload-avatar", requireAuth(), async (req: AuthRequest, res) => {
+  const { avatarDataUrl } = req.body;
+  if (!avatarDataUrl || typeof avatarDataUrl !== "string") {
+    res.status(400).json({ error: "Bad Request", message: "avatarDataUrl is required" });
+    return;
+  }
+  if (!avatarDataUrl.startsWith("data:image/")) {
+    res.status(400).json({ error: "Bad Request", message: "Only image files are accepted" });
+    return;
+  }
+  if (Buffer.byteLength(avatarDataUrl, "utf8") > MAX_AVATAR_BYTES) {
+    res.status(413).json({ error: "Too Large", message: "Image must be under 450 KB after compression" });
+    return;
+  }
+
+  const [updated] = await db
+    .update(usersTable)
+    .set({ avatarUrl: avatarDataUrl })
+    .where(eq(usersTable.id, req.userId!))
+    .returning();
+
+  if (!updated) {
+    res.status(404).json({ error: "Not Found", message: "User not found" });
+    return;
+  }
+
+  await logEvent({
+    action: "AVATAR_UPDATED",
+    performedBy: updated.id,
+    performedByName: updated.fullName,
+    details: { username: updated.username },
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, avatarUrl: updated.avatarUrl });
+});
+
+router.delete("/avatar", requireAuth(), async (req: AuthRequest, res) => {
+  await db
+    .update(usersTable)
+    .set({ avatarUrl: null })
+    .where(eq(usersTable.id, req.userId!));
+  res.json({ success: true, message: "Avatar removed" });
+});
+
 router.get("/me", requireAuth(), async (req: AuthRequest, res) => {
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
   if (!user) {
     res.status(401).json({ error: "Unauthorized", message: "User not found" });
     return;
   }
-  res.json({
-    id: user.id,
-    username: user.username,
-    fullName: user.fullName,
-    role: user.role,
-    status: user.status,
-    balance: parseFloat(user.balance || "0"),
-    createdAt: user.createdAt.toISOString(),
-  });
+  res.json(shapeUser(user));
 });
 
 export default router;

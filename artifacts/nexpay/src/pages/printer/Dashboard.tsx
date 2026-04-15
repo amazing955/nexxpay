@@ -523,7 +523,16 @@ export default function PrinterDashboard() {
           </div>
           <div>
             <h1 className="text-sm font-bold text-white">NexPay Card Printer</h1>
-            <p className="text-xs text-white/40">Logged in as {user?.fullName}</p>
+            <div className="flex items-center gap-1.5">
+              <div className="w-4 h-4 rounded-full overflow-hidden flex items-center justify-center text-[8px] font-bold text-white flex-shrink-0"
+                style={{ background: user?.avatarUrl ? "transparent" : "linear-gradient(135deg, #00c8ff, #0066ff)" }}>
+                {user?.avatarUrl
+                  ? <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
+                  : user?.fullName?.charAt(0)
+                }
+              </div>
+              <p className="text-xs text-white/40">{user?.fullName}</p>
+            </div>
           </div>
         </div>
 
