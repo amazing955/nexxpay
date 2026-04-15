@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, createHash, timingSafeEqual } from "crypto";
 import bcrypt from "bcryptjs";
 
 const SECRET = process.env.SESSION_SECRET || "nexpay_secret_key_v1_change_in_production";
@@ -10,6 +10,51 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
+}
+
+/** SHA-256 used by the original system before bcrypt migration. */
+function legacySha256(password: string): string {
+  return createHash("sha256").update(password + "nexpay_salt_v1").digest("hex");
+}
+
+/**
+ * Verify a password against either a modern bcrypt hash OR the legacy SHA-256 hash.
+ * Returns { valid: boolean, legacy: boolean } so callers can re-hash on success.
+ */
+export async function verifyPasswordWithLegacyFallback(
+  password: string,
+  storedHash: string
+): Promise<{ valid: boolean; legacy: boolean }> {
+  // bcrypt hashes always start with $2b$ or $2a$
+  if (storedHash.startsWith("$2")) {
+    const valid = await bcrypt.compare(password, storedHash);
+    return { valid, legacy: false };
+  }
+  // Legacy SHA-256 — constant-time comparison
+  const expected = legacySha256(password);
+  try {
+    const valid = timingSafeEqual(Buffer.from(storedHash, "hex"), Buffer.from(expected, "hex"));
+    return { valid, legacy: valid };
+  } catch {
+    return { valid: false, legacy: false };
+  }
+}
+
+/**
+ * Verify a PIN against a bcrypt hash OR a plaintext stored value (legacy).
+ * Returns { valid: boolean, legacy: boolean }.
+ */
+export async function verifyPinWithLegacyFallback(
+  pin: string,
+  storedPin: string
+): Promise<{ valid: boolean; legacy: boolean }> {
+  if (storedPin.startsWith("$2")) {
+    const valid = await bcrypt.compare(pin, storedPin);
+    return { valid, legacy: false };
+  }
+  // Legacy: PIN stored as plaintext digits
+  const valid = storedPin === String(pin);
+  return { valid, legacy: valid };
 }
 
 function sign(payload: string): string {

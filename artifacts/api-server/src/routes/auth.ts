@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { hashPassword, verifyPassword, createSession, destroySession } from "../lib/auth.js";
+import { hashPassword, verifyPassword, verifyPasswordWithLegacyFallback, createSession, destroySession } from "../lib/auth.js";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
 
@@ -30,7 +30,9 @@ router.post("/login", async (req, res) => {
     return;
   }
   const [user] = await db.select().from(usersTable).where(eq(usersTable.username, username));
-  const valid = user ? await verifyPassword(password, user.passwordHash) : false;
+  const { valid, legacy } = user
+    ? await verifyPasswordWithLegacyFallback(password, user.passwordHash)
+    : { valid: false, legacy: false };
   if (!user || !valid) {
     await logEvent({
       action: "LOGIN_FAILED",
@@ -39,6 +41,10 @@ router.post("/login", async (req, res) => {
     });
     res.status(401).json({ error: "Unauthorized", message: "Invalid credentials" });
     return;
+  }
+  if (legacy) {
+    const newHash = await hashPassword(password);
+    await db.update(usersTable).set({ passwordHash: newHash }).where(eq(usersTable.id, user.id));
   }
   if (user.status === "suspended") {
     res.status(403).json({ error: "Forbidden", message: "Account is suspended" });
@@ -78,7 +84,8 @@ router.patch("/change-password", requireAuth(), async (req: AuthRequest, res) =>
     res.status(404).json({ error: "Not Found", message: "User not found" });
     return;
   }
-  if (!await verifyPassword(oldPassword, user.passwordHash)) {
+  const { valid: oldValid } = await verifyPasswordWithLegacyFallback(oldPassword, user.passwordHash);
+  if (!oldValid) {
     res.status(401).json({ error: "Unauthorized", message: "Current password is incorrect" });
     return;
   }

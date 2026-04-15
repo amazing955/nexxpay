@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { verifyPassword } from "../lib/auth.js";
+import { hashPassword, verifyPinWithLegacyFallback } from "../lib/auth.js";
 import { db, studentsTable, transactionsTable, usersTable } from "@workspace/db";
 import { eq, and, desc, sql, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
@@ -163,10 +163,15 @@ router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthReques
     return;
   }
   const [performer] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
-  const pinValid = performer?.pin ? await verifyPassword(String(pin), performer.pin) : false;
+  const { valid: pinValid, legacy: pinLegacy } = performer?.pin
+    ? await verifyPinWithLegacyFallback(String(pin), performer.pin)
+    : { valid: false, legacy: false };
   if (!performer || !pinValid) {
     res.status(403).json({ error: "Forbidden", message: "Invalid PIN" });
     return;
+  }
+  if (pinLegacy) {
+    await db.update(usersTable).set({ pin: await hashPassword(String(pin)) }).where(eq(usersTable.id, performer.id));
   }
   const [student] = await db.select().from(studentsTable).where(eq(studentsTable.id, studentId));
   if (!student) {
@@ -309,10 +314,15 @@ router.post("/withdraw-seller", requireAuth(["admin", "agent"]), async (req: Aut
     return;
   }
   const [performer] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
-  const pinValid = performer?.pin ? await verifyPassword(String(pin), performer.pin) : false;
+  const { valid: pinValid, legacy: pinLegacy } = performer?.pin
+    ? await verifyPinWithLegacyFallback(String(pin), performer.pin)
+    : { valid: false, legacy: false };
   if (!performer || !pinValid) {
     res.status(403).json({ error: "Forbidden", message: "Invalid PIN" });
     return;
+  }
+  if (pinLegacy) {
+    await db.update(usersTable).set({ pin: await hashPassword(String(pin)) }).where(eq(usersTable.id, performer.id));
   }
   const [seller] = await db.select().from(usersTable).where(eq(usersTable.id, parseInt(sellerId)));
   if (!seller || seller.role !== "seller") {
