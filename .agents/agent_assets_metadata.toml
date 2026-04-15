@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "VXrBsHY5zGCMljjnoR1cF"
+uri = "file://NexPay_Documentation.docx"
+type = "word_document"
+title = "NexPay — Technical & Functional Documentation"
