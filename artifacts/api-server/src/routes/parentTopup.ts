@@ -105,7 +105,8 @@ router.patch("/topup-requests/:id/approve", requireAuth(["admin"]), async (req: 
     return;
   }
 
-  const newBalance = parseFloat(student.balance) + amount;
+  const balanceBefore = parseFloat(student.balance);
+  const newBalance = balanceBefore + amount;
 
   await db.transaction(async (tx) => {
     await tx.update(studentsTable).set({ balance: String(newBalance) }).where(eq(studentsTable.id, student.id));
@@ -113,6 +114,7 @@ router.patch("/topup-requests/:id/approve", requireAuth(["admin"]), async (req: 
       studentId: student.id,
       type: "deposit",
       amount: String(amount),
+      balanceBefore: String(balanceBefore),
       balanceAfter: String(newBalance),
       note: `Parent top-up — Ref: ${topup.transactionRef}`,
       performedBy: req.userId!,
