@@ -108,6 +108,10 @@ router.post("/deposit", requireAuth(["admin", "agent"]), async (req: AuthRequest
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
   }
+  if (student.status === "blocked") {
+    res.status(403).json({ error: "Forbidden", message: "This card is blocked and cannot accept transactions" });
+    return;
+  }
   if (student.status === "suspended") {
     res.status(400).json({ error: "Bad Request", message: "Student account is suspended" });
     return;
@@ -167,6 +171,10 @@ router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthReques
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
   }
+  if (student.status === "blocked") {
+    res.status(403).json({ error: "Forbidden", message: "This card is blocked and cannot accept transactions" });
+    return;
+  }
   if (student.status === "suspended") {
     res.status(400).json({ error: "Bad Request", message: "Student account is suspended" });
     return;
@@ -223,6 +231,10 @@ router.post("/payment", requireAuth(["admin", "seller"]), async (req: AuthReques
   const [student] = await db.select().from(studentsTable).where(eq(studentsTable.id, studentId));
   if (!student) {
     res.status(404).json({ error: "Not Found", message: "Student not found" });
+    return;
+  }
+  if (student.status === "blocked") {
+    res.status(403).json({ error: "Forbidden", message: "This card is blocked and cannot accept transactions" });
     return;
   }
   if (student.status === "suspended") {
