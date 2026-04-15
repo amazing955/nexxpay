@@ -9,6 +9,7 @@ import adminRouter from "./admin.js";
 import withdrawalRequestsRouter from "./withdrawalRequests.js";
 import parentRouter from "./parent.js";
 import eventsRouter from "./events.js";
+import printerRouter from "./printer.js";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use("/admin", adminRouter);
 router.use("/withdrawal-requests", withdrawalRequestsRouter);
 router.use("/parent", parentRouter);
 router.use("/events", eventsRouter);
+router.use("/printer", printerRouter);
 
 export default router;

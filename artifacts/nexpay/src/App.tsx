@@ -19,6 +19,7 @@ import AdminWithdrawals from "./pages/admin/Withdrawals";
 import AgentDashboard from "./pages/agent/Dashboard";
 import SellerPOS from "./pages/seller/POS";
 import SchoolDashboard from "./pages/school/Dashboard";
+import PrinterDashboard from "./pages/printer/Dashboard";
 
 // Global fetch interceptor for auth token injection before queries hit the customFetch layer
 const originalFetch = window.fetch;
@@ -85,6 +86,9 @@ function Router() {
 
       {/* School Route */}
       <Route path="/school" component={() => <ProtectedRoute component={SchoolDashboard} role="school" />} />
+
+      {/* Printer Route */}
+      <Route path="/printer" component={() => <ProtectedRoute component={PrinterDashboard} role="printer" />} />
 
       <Route component={NotFound} />
     </Switch>

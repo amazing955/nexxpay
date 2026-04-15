@@ -268,6 +268,7 @@ export default function Users() {
                   <option value="agent">Agent (Manage Funds)</option>
                   <option value="seller">Seller (POS System)</option>
                   <option value="school">School (Monitor Students)</option>
+                  <option value="printer">Printer (Card Printing)</option>
                 </select>
               </div>
               <div>

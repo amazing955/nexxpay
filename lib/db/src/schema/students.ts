@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, numeric, integer, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, numeric, integer, pgEnum, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -18,6 +18,7 @@ export const studentsTable = pgTable("students", {
   dailySpentDate: text("daily_spent_date"),
   status: studentStatusEnum("status").notNull().default("active"),
   registeredBy: integer("registered_by").references(() => usersTable.id),
+  cardPrinted: boolean("card_printed").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

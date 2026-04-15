@@ -44,6 +44,8 @@ export function useRealtime() {
             case "STUDENT":
               queryClient.invalidateQueries({ queryKey: ["/api/students"] });
               queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+              // Also fire a DOM event so the printer dashboard can react without React Query
+              window.dispatchEvent(new CustomEvent("nexpay:student"));
               break;
 
             case "USER":
