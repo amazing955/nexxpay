@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { validateSession } from "../lib/auth.js";
 import eventBus, { type NexPayEvent } from "../lib/eventBus.js";
+import { incSSEConnections, decSSEConnections } from "../lib/metrics.js";
 
 const router = Router();
 
@@ -33,6 +34,8 @@ router.get("/", (req: Request, res: Response) => {
   // Send an initial heartbeat so the client knows the stream is live.
   res.write(": connected\n\n");
 
+  incSSEConnections();
+
   // Keep-alive ping every 25 seconds to prevent proxy timeouts.
   const ping = setInterval(() => {
     res.write(": ping\n\n");
@@ -47,6 +50,7 @@ router.get("/", (req: Request, res: Response) => {
   req.on("close", () => {
     clearInterval(ping);
     eventBus.off("nexpay", listener);
+    decSSEConnections();
   });
 });
 

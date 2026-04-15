@@ -19,6 +19,7 @@ import {
   School,
   Settings,
   PlusCircle,
+  Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -90,6 +91,7 @@ export function SidebarLayout({
       { href: "/admin/topups", label: "Top-Up Requests", icon: PlusCircle, badge: pendingTopups > 0 ? pendingTopups : undefined },
       { href: "/admin/reports", label: "Reports", icon: BarChart3 },
       { href: "/admin/logs", label: "System Logs", icon: ScrollText },
+      { href: "/admin/monitor", label: "System Monitor", icon: Activity },
     ],
     agent: [
       { href: "/agent", label: "Dashboard", icon: Wallet },

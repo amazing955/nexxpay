@@ -11,6 +11,7 @@ import parentRouter from "./parent.js";
 import parentTopupRouter from "./parentTopup.js";
 import eventsRouter from "./events.js";
 import printerRouter from "./printer.js";
+import monitorRouter from "./monitor.js";
 
 const router: IRouter = Router();
 
@@ -26,5 +27,6 @@ router.use("/parent", parentRouter);
 router.use("/parent", parentTopupRouter);
 router.use("/events", eventsRouter);
 router.use("/printer", printerRouter);
+router.use("/admin", monitorRouter);
 
 export default router;

@@ -3,6 +3,7 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { recordRequest } from "./lib/metrics.js";
 
 const app: Express = express();
 
@@ -52,6 +53,14 @@ app.use((req: Request, _res: Response, next: NextFunction) => {
   } else {
     next();
   }
+});
+
+// Record every request for monitoring metrics
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.on("finish", () => {
+    recordRequest(res.statusCode >= 500);
+  });
+  next();
 });
 
 app.use("/api", router);
