@@ -27,6 +27,7 @@ NexPay is a full-stack cashless payment system for schools. Students are issued 
 - **Seller POS**: QR scan → payment + withdrawal request form + request history
 - **Agent dashboard**: deposit/withdraw student wallets, seller withdrawals, withdrawal request form + request history
 - **Withdrawal notifications**: Web Audio API ping + toast on new pending requests (admin only, polls every 8s)
+- **Parent top-up**: Parents enter phone → see student wallet → click "Top Up Wallet" → instructions to send mobile money to 0700355037 (CLINTON ATULINDE) → submit transaction ref → admin receives SSE notification + sidebar badge + `/admin/topups` page to approve (credits balance) or reject
 
 ## Structure
 

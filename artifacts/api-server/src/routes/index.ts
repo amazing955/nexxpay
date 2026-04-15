@@ -8,6 +8,7 @@ import dashboardRouter from "./dashboard.js";
 import adminRouter from "./admin.js";
 import withdrawalRequestsRouter from "./withdrawalRequests.js";
 import parentRouter from "./parent.js";
+import parentTopupRouter from "./parentTopup.js";
 import eventsRouter from "./events.js";
 import printerRouter from "./printer.js";
 
@@ -22,6 +23,7 @@ router.use("/dashboard", dashboardRouter);
 router.use("/admin", adminRouter);
 router.use("/withdrawal-requests", withdrawalRequestsRouter);
 router.use("/parent", parentRouter);
+router.use("/parent", parentTopupRouter);
 router.use("/events", eventsRouter);
 router.use("/printer", printerRouter);
 

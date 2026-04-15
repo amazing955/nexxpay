@@ -25,7 +25,7 @@ export function useRealtime() {
 
       es.onmessage = (e) => {
         try {
-          const event = JSON.parse(e.data) as { type: string; studentId?: number };
+          const event = JSON.parse(e.data) as { type: string; studentId?: number; studentName?: string; transactionRef?: string };
 
           switch (event.type) {
             case "TRANSACTION":
@@ -40,6 +40,13 @@ export function useRealtime() {
               queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
               queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
               window.dispatchEvent(new CustomEvent("nexpay:withdrawal-request"));
+              break;
+
+            case "TOPUP_REQUEST":
+              queryClient.invalidateQueries({ queryKey: ["/api/parent/topup-requests"] });
+              window.dispatchEvent(new CustomEvent("nexpay:topup-request", {
+                detail: { studentName: event.studentName, transactionRef: event.transactionRef }
+              }));
               break;
 
             case "STUDENT":

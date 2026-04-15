@@ -5,10 +5,13 @@ import { NeonButton, GlassCard, Badge } from "@/components/ui/FuturisticElements
 import {
   Hexagon, Phone, Search, ArrowRight, ShoppingCart,
   TrendingUp, Wallet, AlertCircle, ChevronDown, ChevronUp,
-  ArrowDownLeft, ArrowUpRight, CreditCard
+  ArrowDownLeft, ArrowUpRight, CreditCard, Plus, X, CheckCircle2, Copy, Hash
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const TOPUP_PHONE = "0700355037";
+const TOPUP_NAME = "CLINTON ATULINDE";
 
 function formatUGX(amount: string | number) {
   const n = parseFloat(String(amount));
@@ -56,8 +59,156 @@ const txColor = (type: string) => {
   return "text-sky-400";
 };
 
-function StudentCard({ student }: { student: StudentResult }) {
+function TopupForm({ student, parentPhone, onClose }: { student: StudentResult; parentPhone: string; onClose: () => void }) {
+  const [ref, setRef] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+  const [done, setDone] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const copyPhone = () => {
+    navigator.clipboard.writeText(TOPUP_PHONE).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ref.trim()) { setErr("Please enter the transaction ID from your mobile money receipt"); return; }
+    setLoading(true); setErr("");
+    try {
+      const res = await fetch(`${BASE}/api/parent/topup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentId: student.id, transactionRef: ref.trim(), parentPhone }),
+      });
+      const data = await res.json();
+      if (res.ok) { setDone(true); }
+      else { setErr(data.message || "Submission failed. Please try again."); }
+    } catch { setErr("Could not reach the server."); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: "auto" }}
+      exit={{ opacity: 0, height: 0 }}
+      className="overflow-hidden"
+    >
+      <div className="mt-4 pt-4 border-t border-white/10">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-sm font-semibold text-white flex items-center gap-2">
+            <Wallet className="w-4 h-4 text-primary" />
+            Top Up — {student.fullName}
+          </p>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {done ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="flex flex-col items-center gap-3 py-4 text-center"
+          >
+            <div className="w-12 h-12 rounded-full flex items-center justify-center"
+              style={{ background: "rgba(16,185,129,0.15)", border: "1px solid rgba(16,185,129,0.4)" }}>
+              <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+            </div>
+            <p className="text-sm font-semibold text-white">Request Submitted!</p>
+            <p className="text-xs text-muted-foreground max-w-xs">
+              Admin will verify your mobile money transaction and credit {student.fullName}'s wallet shortly.
+            </p>
+            <button onClick={onClose}
+              className="mt-1 text-xs text-primary hover:underline transition-colors">
+              Close
+            </button>
+          </motion.div>
+        ) : (
+          <>
+            {/* Payment instructions */}
+            <div className="rounded-xl p-4 mb-4"
+              style={{ background: "rgba(0,200,255,0.05)", border: "1px solid rgba(0,200,255,0.2)" }}>
+              <p className="text-xs text-primary font-semibold uppercase tracking-wider mb-2">Step 1 — Send Mobile Money</p>
+              <p className="text-xs text-muted-foreground mb-3">
+                Use MTN Mobile Money or Airtel Money to send the top-up amount to:
+              </p>
+              <div className="flex items-center justify-between rounded-lg px-3 py-2 mb-2"
+                style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                <div>
+                  <p className="text-xs text-muted-foreground">Number</p>
+                  <p className="text-base font-mono font-bold text-white">{TOPUP_PHONE}</p>
+                </div>
+                <button onClick={copyPhone}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all"
+                  style={{
+                    background: copied ? "rgba(16,185,129,0.15)" : "rgba(255,255,255,0.06)",
+                    border: copied ? "1px solid rgba(16,185,129,0.4)" : "1px solid rgba(255,255,255,0.1)",
+                    color: copied ? "#34d399" : "rgba(255,255,255,0.5)",
+                  }}>
+                  <Copy className="w-3 h-3" />
+                  {copied ? "Copied!" : "Copy"}
+                </button>
+              </div>
+              <div className="rounded-lg px-3 py-2"
+                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                <p className="text-xs text-muted-foreground">Name</p>
+                <p className="text-sm font-semibold text-white">{TOPUP_NAME}</p>
+              </div>
+            </div>
+
+            {/* Reference submission */}
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <div>
+                <label className="text-xs text-muted-foreground block mb-1.5 flex items-center gap-1.5">
+                  <Hash className="w-3 h-3" />
+                  Step 2 — Enter Transaction ID from Receipt
+                </label>
+                <input
+                  type="text"
+                  value={ref}
+                  onChange={(e) => setRef(e.target.value)}
+                  placeholder="e.g. 1234567890"
+                  className="w-full rounded-xl px-4 py-3 text-white text-sm font-mono outline-none focus:ring-1 focus:ring-primary transition-all"
+                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)" }}
+                />
+              </div>
+
+              {err && (
+                <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-rose-400"
+                  style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)" }}>
+                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                  {err}
+                </div>
+              )}
+
+              <button type="submit" disabled={loading || !ref.trim()}
+                className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all hover:opacity-90 disabled:opacity-40"
+                style={{ background: "linear-gradient(90deg, #0066ff, #00c8ff)" }}>
+                {loading
+                  ? <span className="flex items-center justify-center gap-2">
+                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Submitting…
+                  </span>
+                  : "Submit Top-Up Request"}
+              </button>
+              <p className="text-xs text-muted-foreground text-center">
+                Admin will verify and credit the wallet within minutes.
+              </p>
+            </form>
+          </>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+function StudentCard({ student, parentPhone }: { student: StudentResult; parentPhone: string }) {
   const [showAll, setShowAll] = useState(false);
+  const [topupOpen, setTopupOpen] = useState(false);
   const balance = parseFloat(student.balance);
   const spent = parseFloat(student.dailySpent);
   const limit = parseFloat(student.dailyLimit);
@@ -112,7 +263,32 @@ function StudentCard({ student }: { student: StudentResult }) {
               {formatUGX(limit - spent)} remaining today
             </p>
           </div>
+
+          {/* Top Up button */}
+          <div className="relative mt-4">
+            <button
+              onClick={() => setTopupOpen((v) => !v)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
+              style={{
+                background: topupOpen ? "rgba(0,200,255,0.08)" : "linear-gradient(90deg, rgba(0,102,255,0.8), rgba(0,200,255,0.8))",
+                border: topupOpen ? "1px solid rgba(0,200,255,0.4)" : "none",
+                color: topupOpen ? "#00c8ff" : "#fff",
+              }}
+            >
+              {topupOpen ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              {topupOpen ? "Cancel" : "Top Up Wallet"}
+            </button>
+          </div>
         </div>
+
+        {/* Top up form */}
+        <AnimatePresence>
+          {topupOpen && (
+            <div className="px-6">
+              <TopupForm student={student} parentPhone={parentPhone} onClose={() => setTopupOpen(false)} />
+            </div>
+          )}
+        </AnimatePresence>
 
         {/* Transactions */}
         <div className="px-6 py-4">
@@ -168,6 +344,7 @@ export default function Welcome() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<StudentResult[] | null>(null);
+  const [searchedPhone, setSearchedPhone] = useState("");
 
   async function handleLookup(e: React.FormEvent) {
     e.preventDefault();
@@ -182,6 +359,7 @@ export default function Welcome() {
         setError(data.message || "Something went wrong. Please try again.");
         return;
       }
+      setSearchedPhone(phone.trim());
       setResults(data.students);
     } catch {
       setError("Could not reach the server. Please check your connection.");
@@ -194,6 +372,7 @@ export default function Welcome() {
     setResults(null);
     setError(null);
     setPhone("");
+    setSearchedPhone("");
   }
 
   return (
@@ -295,7 +474,7 @@ export default function Welcome() {
               </GlassCard>
 
               {/* Info strip */}
-              <div className="mt-8 flex justify-center gap-8 text-sm text-muted-foreground">
+              <div className="mt-8 flex flex-wrap justify-center gap-6 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   Real-time balance
@@ -306,7 +485,7 @@ export default function Welcome() {
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
-                  Daily limits
+                  Top-up wallet
                 </div>
               </div>
             </motion.div>
@@ -325,7 +504,7 @@ export default function Welcome() {
                   <h2 className="text-lg font-display font-bold text-white">
                     {results.length === 1 ? "Student Wallet" : `${results.length} Students Found`}
                   </h2>
-                  <p className="text-sm text-muted-foreground mt-0.5 font-mono">{phone}</p>
+                  <p className="text-sm text-muted-foreground mt-0.5 font-mono">{searchedPhone}</p>
                 </div>
                 <button
                   onClick={handleReset}
@@ -337,7 +516,7 @@ export default function Welcome() {
 
               <div className="space-y-5">
                 {results.map((student) => (
-                  <StudentCard key={student.id} student={student} />
+                  <StudentCard key={student.id} student={student} parentPhone={searchedPhone} />
                 ))}
               </div>
             </motion.div>

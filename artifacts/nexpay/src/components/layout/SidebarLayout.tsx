@@ -18,12 +18,14 @@ import {
   ArrowUpFromLine,
   School,
   Settings,
+  PlusCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useListWithdrawalRequests } from "@workspace/api-client-react";
 import { AccountSettings } from "@/components/AccountSettings";
 import { WithdrawalAlert } from "@/components/WithdrawalAlert";
+import { TopupAlert } from "@/components/TopupAlert";
 
 export function SidebarLayout({
   children,
@@ -43,6 +45,27 @@ export function SidebarLayout({
     query: { enabled: isAdmin },
   });
   const pendingCount = withdrawalRequests?.filter(r => r.status === "pending").length ?? 0;
+
+  const [pendingTopups, setPendingTopups] = useState(0);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const token = localStorage.getItem("nexpay_token");
+    fetch(`${BASE}/api/parent/topup-requests`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((data) => { if (data.requests) setPendingTopups(data.requests.filter((r: { status: string }) => r.status === "pending").length); })
+      .catch(() => {});
+
+    const handler = () => {
+      fetch(`${BASE}/api/parent/topup-requests`, { headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => r.json())
+        .then((data) => { if (data.requests) setPendingTopups(data.requests.filter((r: { status: string }) => r.status === "pending").length); })
+        .catch(() => {});
+    };
+    window.addEventListener("nexpay:topup-request", handler);
+    return () => window.removeEventListener("nexpay:topup-request", handler);
+  }, [isAdmin]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -64,6 +87,7 @@ export function SidebarLayout({
       { href: "/admin/users", label: "Staff Users", icon: Users },
       { href: "/admin/transactions", label: "Transactions", icon: ArrowLeftRight },
       { href: "/admin/withdrawals", label: "Withdrawals", icon: ArrowUpFromLine, badge: pendingCount > 0 ? pendingCount : undefined },
+      { href: "/admin/topups", label: "Top-Up Requests", icon: PlusCircle, badge: pendingTopups > 0 ? pendingTopups : undefined },
       { href: "/admin/reports", label: "Reports", icon: BarChart3 },
       { href: "/admin/logs", label: "System Logs", icon: ScrollText },
     ],
@@ -157,6 +181,7 @@ export function SidebarLayout({
     <div className="flex h-screen bg-background overflow-hidden text-foreground">
       <AccountSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <WithdrawalAlert enabled={isAdmin} />
+      <TopupAlert enabled={isAdmin} />
 
       {/* Desktop Sidebar */}
       <motion.aside

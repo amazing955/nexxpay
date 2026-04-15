@@ -16,6 +16,7 @@ import AdminTransactions from "./pages/admin/Transactions";
 import AdminReports from "./pages/admin/Reports";
 import AdminSystemLogs from "./pages/admin/SystemLogs";
 import AdminWithdrawals from "./pages/admin/Withdrawals";
+import AdminTopupRequests from "./pages/admin/TopupRequests";
 import AgentDashboard from "./pages/agent/Dashboard";
 import SellerPOS from "./pages/seller/POS";
 import SchoolDashboard from "./pages/school/Dashboard";
@@ -77,6 +78,7 @@ function Router() {
       <Route path="/admin/reports" component={() => <ProtectedRoute component={AdminReports} role="admin" />} />
       <Route path="/admin/logs" component={() => <ProtectedRoute component={AdminSystemLogs} role="admin" />} />
       <Route path="/admin/withdrawals" component={() => <ProtectedRoute component={AdminWithdrawals} role="admin" />} />
+      <Route path="/admin/topups" component={() => <ProtectedRoute component={AdminTopupRequests} role="admin" />} />
 
       {/* Agent Route */}
       <Route path="/agent" component={() => <ProtectedRoute component={AgentDashboard} role="agent" />} />
