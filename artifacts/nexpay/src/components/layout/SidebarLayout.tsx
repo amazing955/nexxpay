@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useListWithdrawalRequests } from "@workspace/api-client-react";
 import { AccountSettings } from "@/components/AccountSettings";
+import { WithdrawalAlert } from "@/components/WithdrawalAlert";
 
 export function SidebarLayout({
   children,
@@ -151,6 +152,7 @@ export function SidebarLayout({
   return (
     <div className="flex h-screen bg-background overflow-hidden text-foreground">
       <AccountSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <WithdrawalAlert enabled={isAdmin} />
 
       {/* Desktop Sidebar */}
       <motion.aside

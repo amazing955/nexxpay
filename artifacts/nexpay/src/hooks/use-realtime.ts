@@ -39,6 +39,7 @@ export function useRealtime() {
               queryClient.invalidateQueries({ queryKey: ["/api/withdrawal-requests"] });
               queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
               queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+              window.dispatchEvent(new CustomEvent("nexpay:withdrawal-request"));
               break;
 
             case "STUDENT":
