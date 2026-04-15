@@ -29,7 +29,7 @@ interface CardState {
 
 // ─── Generate printable HTML for a card side ──────────────────────────────────
 function buildPrintHTML(student: PrintStudent, side: "front" | "back"): string {
-  const qrSvgContainer = `<div id="qr-placeholder" style="width:68px;height:68px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:4px;padding:3px;"></div>`;
+  const qrSvgContainer = `<div id="qr-placeholder" style="width:130px;height:130px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:4px;padding:4px;border:1px solid #c7d7f0;"></div>`;
 
   const front = `
     <div class="card">
@@ -63,28 +63,16 @@ function buildPrintHTML(student: PrintStudent, side: "front" | "back"): string {
       <div class="card-back">
         <div class="stripe"></div>
         <div class="back-content">
-          <div class="back-main">
-            <div class="qr-section">
-              <div class="qr-label">SCAN TO PAY</div>
-              ${qrSvgContainer}
-            </div>
-            <div class="back-right">
-              <div class="back-brand">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                  <polygon points="12,2 22,8 22,16 12,22 2,16 2,8" fill="#0044cc" opacity="0.9"/>
-                </svg>
-                <span style="color:#0044cc;font-weight:700;font-size:9px;letter-spacing:1px;">NEXPAY</span>
-              </div>
-              <div class="instructions">
-                <div class="inst-item">💳 Non-transferable</div>
-                <div class="inst-item">🔒 Report loss immediately</div>
-                <div class="inst-item">📞 Support: School Office</div>
-              </div>
-            </div>
+          <div class="qr-center">
+            <div class="qr-label">SCAN TO PAY</div>
+            ${qrSvgContainer}
           </div>
           <div class="back-footer">
-            <div>Property of ${student.schoolName}</div>
-            <div>Student ID: ${student.studentId}</div>
+            <div style="display:flex;align-items:center;gap:3px;">
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="none"><polygon points="12,2 22,8 22,16 12,22 2,16 2,8" fill="#0044cc" opacity="0.9"/></svg>
+              <span style="color:#0044cc;font-weight:700;font-size:6px;letter-spacing:1px;">NEXPAY</span>
+            </div>
+            <div>${student.studentId} · ${student.schoolName}</div>
           </div>
         </div>
       </div>
@@ -117,18 +105,13 @@ function buildPrintHTML(student: PrintStudent, side: "front" | "back"): string {
     .card-type { font-size:6px; letter-spacing:2px; color:rgba(255,255,255,0.6); }
     .valid { font-size:6px; color:rgba(255,255,255,0.4); }
 
-    /* BACK — QR code */
+    /* BACK — large centered QR */
     .card-back { width:100%; height:100%; background:#f8faff; display:flex; flex-direction:column; }
     .stripe { width:100%; height:9mm; background:#1a1a2e; }
-    .back-content { padding:3px 6px 3px 4px; flex:1; display:flex; flex-direction:column; justify-content:space-between; }
-    .back-main { display:flex; align-items:center; gap:5px; flex:1; }
-    .qr-section { display:flex; flex-direction:column; align-items:center; gap:1px; }
-    .qr-label { font-size:4.5px; font-weight:700; letter-spacing:1.5px; color:#0066cc; text-transform:uppercase; }
-    .back-right { flex:1; display:flex; flex-direction:column; gap:3px; padding-left:3px; border-left:1px solid #dde; }
-    .back-brand { display:flex; align-items:center; gap:3px; }
-    .instructions { display:flex; flex-direction:column; gap:2px; }
-    .inst-item { font-size:6px; color:#444; }
-    .back-footer { display:flex; justify-content:space-between; font-size:5px; color:#999; border-top:1px solid #e0e0e0; padding-top:2px; }
+    .back-content { padding:2px 5px 3px; flex:1; display:flex; flex-direction:column; justify-content:space-between; }
+    .qr-center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+    .qr-label { font-size:5px; font-weight:700; letter-spacing:2px; color:#0055cc; text-transform:uppercase; }
+    .back-footer { display:flex; justify-content:space-between; align-items:center; font-size:5px; color:#999; border-top:1px solid #e0e0e0; padding-top:2px; }
   `;
 
   return `<!DOCTYPE html>
@@ -145,9 +128,9 @@ ${side === "front" ? front : back}
     var qrDiv = document.getElementById('qr-placeholder');
     if(qrDiv) {
       var img = document.createElement('img');
-      img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=68x68&data=${encodeURIComponent(student.qrCode)}';
-      img.style.width = '68px';
-      img.style.height = '68px';
+      img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(student.qrCode)}';
+      img.style.width = '130px';
+      img.style.height = '130px';
       img.style.borderRadius = '2px';
       img.onload = function() { window.print(); };
       img.onerror = function() { window.print(); };
@@ -368,35 +351,28 @@ function CardFace({ student, side }: { student: PrintStudent; side: "front" | "b
     );
   }
 
-  // Back — QR code prominently displayed
+  // Back — QR code large and centered
   return (
     <div className="rounded-xl overflow-hidden relative"
       style={{ aspectRatio: "85.6/54", background: "#f8faff", boxShadow: "0 4px 20px rgba(0,0,0,0.2)" }}>
       {/* Magnetic stripe */}
-      <div className="absolute top-0 left-0 right-0 h-[28%] bg-[#1a1a2e]" />
-      <div className="absolute inset-0 pt-[30%] px-2 pb-1.5 flex flex-col justify-between">
-        {/* Main area: QR left, info right */}
-        <div className="flex items-center gap-2 flex-1">
-          <div className="flex flex-col items-center gap-0.5 shrink-0">
-            <span className="text-[3.5px] font-bold tracking-widest text-[#0055cc] uppercase">Scan to Pay</span>
-            <div className="bg-white rounded-sm p-0.5 border border-blue-100">
-              <QRCodeSVG value={student.qrCode} size={32} fgColor="#000000" bgColor="#ffffff" level="M" />
-            </div>
-          </div>
-          <div className="flex flex-col gap-0.5 border-l border-gray-200 pl-2 flex-1">
-            <div className="flex items-center gap-0.5 mb-0.5">
-              <svg width="6" height="6" viewBox="0 0 24 24"><polygon points="12,2 22,8 22,16 12,22 2,16 2,8" fill="#0044cc" opacity="0.9"/></svg>
-              <span className="text-[5px] font-bold tracking-wider text-[#0044cc]">NEXPAY</span>
-            </div>
-            <p className="text-[4.5px] text-gray-600">💳 Non-transferable</p>
-            <p className="text-[4.5px] text-gray-600">🔒 Report loss immediately</p>
-            <p className="text-[4.5px] text-gray-600">📞 Contact school office</p>
+      <div className="absolute top-0 left-0 right-0 h-[26%] bg-[#1a1a2e]" />
+      {/* Body below stripe: flex column, center QR */}
+      <div className="absolute inset-0 pt-[27%] pb-[4%] flex flex-col items-center justify-between px-2">
+        {/* QR block — takes up most of the space */}
+        <div className="flex-1 flex flex-col items-center justify-center gap-0.5">
+          <span className="text-[4px] font-bold tracking-[2px] text-[#0055cc] uppercase mb-0.5">Scan to Pay</span>
+          <div className="bg-white rounded p-0.5 shadow-sm" style={{ border: "1px solid #c7d7f0" }}>
+            <QRCodeSVG value={student.qrCode} size={52} fgColor="#000000" bgColor="#ffffff" level="M" />
           </div>
         </div>
         {/* Footer */}
-        <div className="flex justify-between border-t border-gray-200 pt-0.5">
-          <p className="text-[3.5px] text-gray-400">Property of {student.schoolName}</p>
-          <p className="text-[3.5px] text-gray-400">ID: {student.studentId}</p>
+        <div className="w-full flex justify-between items-center border-t border-gray-200 pt-0.5">
+          <div className="flex items-center gap-0.5">
+            <svg width="5" height="5" viewBox="0 0 24 24"><polygon points="12,2 22,8 22,16 12,22 2,16 2,8" fill="#0044cc" opacity="0.9"/></svg>
+            <span className="text-[3.5px] font-bold tracking-wider text-[#0044cc]">NEXPAY</span>
+          </div>
+          <p className="text-[3.5px] text-gray-400">{student.studentId} · {student.schoolName}</p>
         </div>
       </div>
     </div>
