@@ -28,7 +28,7 @@ type MonitorData = {
     system: { total: number; free: number; used: number; percent: number };
   };
   load: { avg1m: number; avg5m: number; avg15m: number; cores: number };
-  uptime: { server: number; system: number; node: string; pid: number; platform: string };
+  uptime: { server: number; system: number; node: string; pid: number; platform: string; workerId: number | null; clusterMode: boolean; totalWorkers: number };
   requests: { total: number; perMinute: number; errors: number; errorRate: number; sseConnections: number };
   database: {
     activeConnections: number;
@@ -448,6 +448,18 @@ export default function AdminMonitor() {
                   <Server className="w-5 h-5 text-sky-400" />
                   <h2 className="font-semibold text-white">Server Info</h2>
                 </div>
+                {/* Cluster mode badge */}
+                <div className={`mb-4 flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold w-fit ${
+                  data.uptime.clusterMode
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : "border-slate-600/40 bg-white/[0.03] text-slate-400"
+                }`}>
+                  <Cpu className="w-3.5 h-3.5" />
+                  {data.uptime.clusterMode
+                    ? `Cluster Mode — ${data.uptime.totalWorkers} workers (all cores active)`
+                    : "Single-process Mode (development)"}
+                </div>
+
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                   <StatChip
                     label="Server Uptime"
@@ -474,8 +486,8 @@ export default function AdminMonitor() {
                     color="#f59e0b"
                   />
                   <StatChip
-                    label="Process ID"
-                    value={data.uptime.pid}
+                    label={data.uptime.clusterMode ? "Worker ID" : "Process ID"}
+                    value={data.uptime.clusterMode && data.uptime.workerId ? `Worker #${data.uptime.workerId}` : data.uptime.pid}
                     icon={Activity}
                     color="#6366f1"
                   />

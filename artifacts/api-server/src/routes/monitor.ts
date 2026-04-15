@@ -1,5 +1,6 @@
 import { Router } from "express";
 import os from "os";
+import cluster from "cluster";
 import { requireAuth, type AuthRequest } from "../middlewares/requireAuth.js";
 import { getRequestMetrics } from "../lib/metrics.js";
 import { db } from "@workspace/db";
@@ -123,6 +124,9 @@ router.get("/monitor", requireAuth(["admin"]), async (req: AuthRequest, res) => 
         node: process.version,
         pid: process.pid,
         platform: `${os.platform()} ${os.arch()}`,
+        workerId: cluster.isWorker ? cluster.worker?.id ?? null : null,
+        clusterMode: process.env["NODE_ENV"] === "production",
+        totalWorkers: process.env["NODE_ENV"] === "production" ? os.cpus().length : 1,
       },
       requests: reqMetrics,
       database: {
