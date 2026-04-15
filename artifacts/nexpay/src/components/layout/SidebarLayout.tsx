@@ -17,10 +17,12 @@ import {
   ScrollText,
   ArrowUpFromLine,
   School,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useListWithdrawalRequests } from "@workspace/api-client-react";
+import { AccountSettings } from "@/components/AccountSettings";
 
 export function SidebarLayout({
   children,
@@ -32,6 +34,7 @@ export function SidebarLayout({
   const [location] = useLocation();
   const { logout, user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useRealtime();
 
   const isAdmin = role === "admin";
@@ -122,10 +125,17 @@ export function SidebarLayout({
           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center font-bold text-white flex-shrink-0">
             {user?.fullName.charAt(0)}
           </div>
-          <div className="overflow-hidden min-w-0">
+          <div className="overflow-hidden min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">{user?.fullName}</p>
             <p className="text-xs text-muted-foreground capitalize">{user?.role}</p>
           </div>
+          <button
+            onClick={() => setSettingsOpen(true)}
+            title="Account Settings"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors flex-shrink-0"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
         </div>
         <button
           onClick={() => logout()}
@@ -140,6 +150,7 @@ export function SidebarLayout({
 
   return (
     <div className="flex h-screen bg-background overflow-hidden text-foreground">
+      <AccountSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {/* Desktop Sidebar */}
       <motion.aside

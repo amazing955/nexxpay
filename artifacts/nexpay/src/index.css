@@ -40,7 +40,8 @@
   --radius-2xl: 2rem;
 }
 
-:root {
+:root,
+html.dark {
   --background: 222 61% 5%;
   --foreground: 210 40% 98%;
   --card: 222 54% 8%;
@@ -61,6 +62,35 @@
   --input: 223 47% 15%;
   --ring: 186 100% 50%;
   --radius: 1rem;
+}
+
+html.light {
+  --background: 220 20% 97%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 186 90% 38%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 272 60% 50%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 220 14% 92%;
+  --muted-foreground: 220 10% 46%;
+  --accent: 186 90% 38%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 350 80% 50%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 14% 86%;
+  --input: 220 14% 92%;
+  --ring: 186 90% 38%;
+  --radius: 1rem;
+}
+
+html.light body {
+  background-image:
+    radial-gradient(circle at 15% 50%, rgba(0, 180, 200, 0.05), transparent 25%),
+    radial-gradient(circle at 85% 30%, rgba(140, 60, 200, 0.04), transparent 25%);
 }
 
 @layer base {

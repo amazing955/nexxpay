@@ -57,6 +57,39 @@ router.post("/logout", async (req, res) => {
   res.json({ message: "Logged out successfully" });
 });
 
+router.patch("/change-password", requireAuth(), async (req: AuthRequest, res) => {
+  const { oldPassword, newPassword } = req.body;
+  if (!oldPassword || !newPassword) {
+    res.status(400).json({ error: "Bad Request", message: "Old password and new password are required" });
+    return;
+  }
+  if (newPassword.length < 6) {
+    res.status(400).json({ error: "Bad Request", message: "New password must be at least 6 characters" });
+    return;
+  }
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  if (!user) {
+    res.status(404).json({ error: "Not Found", message: "User not found" });
+    return;
+  }
+  if (user.passwordHash !== hashPassword(oldPassword)) {
+    res.status(401).json({ error: "Unauthorized", message: "Current password is incorrect" });
+    return;
+  }
+  await db
+    .update(usersTable)
+    .set({ passwordHash: hashPassword(newPassword) })
+    .where(eq(usersTable.id, req.userId!));
+  await logEvent({
+    action: "PASSWORD_CHANGED",
+    performedBy: user.id,
+    performedByName: user.fullName,
+    details: { username: user.username },
+    ipAddress: req.ip,
+  });
+  res.json({ success: true, message: "Password changed successfully" });
+});
+
 router.get("/me", requireAuth(), async (req: AuthRequest, res) => {
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
   if (!user) {

@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Printer, CheckCircle2, XCircle, RefreshCw, Wifi, WifiOff, Clock, CreditCard, LogOut } from "lucide-react";
+import { Printer, CheckCircle2, XCircle, RefreshCw, Wifi, WifiOff, Clock, CreditCard, LogOut, Settings } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/hooks/use-auth";
 import { useRealtime } from "@/hooks/use-realtime";
+import { AccountSettings } from "@/components/AccountSettings";
 
 interface PrintStudent {
   id: number;
@@ -445,6 +446,7 @@ export default function PrinterDashboard() {
   const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
   const [connected, setConnected] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useRealtime();
 
   const fetchStudents = async () => {
@@ -493,6 +495,7 @@ export default function PrinterDashboard() {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "linear-gradient(160deg, #070d1f 0%, #040810 100%)" }}>
+      <AccountSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       {/* Header */}
       <div className="sticky top-0 z-50 px-6 py-4 flex items-center justify-between"
         style={{ background: "rgba(7,13,31,0.95)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(0,200,255,0.1)" }}>
@@ -535,13 +538,23 @@ export default function PrinterDashboard() {
           <button
             onClick={() => fetchStudents()}
             className="flex h-8 w-8 items-center justify-center rounded-full text-white/40 transition hover:text-white hover:bg-white/10"
+            title="Refresh"
           >
             <RefreshCw size={14} />
           </button>
 
           <button
+            onClick={() => setSettingsOpen(true)}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-white/40 transition hover:text-cyan-400 hover:bg-cyan-400/10"
+            title="Account Settings"
+          >
+            <Settings size={14} />
+          </button>
+
+          <button
             onClick={logout}
             className="flex h-8 w-8 items-center justify-center rounded-full text-white/40 transition hover:text-red-400 hover:bg-red-400/10"
+            title="Sign Out"
           >
             <LogOut size={14} />
           </button>
