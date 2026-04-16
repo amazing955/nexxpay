@@ -6,3 +6,9 @@ id = "VXrBsHY5zGCMljjnoR1cF"
 uri = "file://NexPay_Documentation.docx"
 type = "word_document"
 title = "NexPay — Technical & Functional Documentation"
+
+[[outputs]]
+id = "8Ci9hORw_3QKvnQ6UmmOw"
+uri = "file://NexPay_Documentation.pdf"
+type = "pdf"
+title = "NexPay Documentation"
