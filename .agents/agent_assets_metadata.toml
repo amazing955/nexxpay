@@ -12,3 +12,9 @@ id = "8Ci9hORw_3QKvnQ6UmmOw"
 uri = "file://NexPay_Documentation.pdf"
 type = "pdf"
 title = "NexPay Documentation"
+
+[[outputs]]
+id = "Lx4THNjZsnMz8PAcPiimP"
+uri = "file://NexPay_User_Manual.pdf"
+type = "pdf"
+title = "NexPay User Manual — Parents, Agents & Sellers"
