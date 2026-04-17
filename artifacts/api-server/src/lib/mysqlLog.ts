@@ -13,8 +13,8 @@ function getPool(): mysql.Pool | null {
 
   try {
     const parsed = new URL(url.replace(/^mysql:\/\//, "mysql://"));
-    // If the URL says localhost but MYSQL_LOGS_HOST is set, use that instead
-    const host = process.env.MYSQL_LOGS_HOST || (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" ? "nexpay.nextsolutionz.tech" : parsed.hostname);
+    // Override localhost with the real external hostname
+    const host = process.env.MYSQL_LOGS_HOST || (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" ? "srv1943.hstgr.io" : parsed.hostname);
     pool = mysql.createPool({
       host,
       port: parsed.port ? parseInt(parsed.port) : 3306,
