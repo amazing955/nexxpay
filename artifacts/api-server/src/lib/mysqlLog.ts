@@ -15,12 +15,17 @@ function getPool(): mysql.Pool | null {
     const parsed = new URL(url.replace(/^mysql:\/\//, "mysql://"));
     // Override localhost with the real external hostname
     const host = process.env.MYSQL_LOGS_HOST || (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" ? "srv1943.hstgr.io" : parsed.hostname);
+    // Decode percent-encoded characters (e.g. @ in password becomes %40 after URL parsing)
+    const user = decodeURIComponent(parsed.username);
+    const password = decodeURIComponent(parsed.password);
+    const database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
+    console.log(`[mysqlLog] Connecting to ${host}:${parsed.port || 3306} db=${database} user=${user}`);
     pool = mysql.createPool({
       host,
       port: parsed.port ? parseInt(parsed.port) : 3306,
-      user: parsed.username,
-      password: parsed.password,
-      database: parsed.pathname.replace(/^\//, ""),
+      user,
+      password,
+      database,
       waitForConnections: true,
       connectionLimit: 5,
       connectTimeout: 10000,
