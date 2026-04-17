@@ -4,6 +4,7 @@ import { eq, and, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { randomBytes } from "crypto";
 import { broadcast } from "../lib/eventBus.js";
+import { hashPassword } from "../lib/auth.js";
 
 const router = Router();
 
@@ -55,9 +56,13 @@ router.get("/", requireAuth(["admin", "agent", "school"]), async (req: AuthReque
 });
 
 router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
-  const { fullName, studentId, phone, schoolName, dailyLimit } = req.body;
+  const { fullName, studentId, phone, schoolName, dailyLimit, pin } = req.body;
   if (!fullName || !studentId || !phone || !schoolName) {
     res.status(400).json({ error: "Bad Request", message: "Missing required fields" });
+    return;
+  }
+  if (!pin || String(pin).length < 4) {
+    res.status(400).json({ error: "Bad Request", message: "A 4-digit PIN is required for the student" });
     return;
   }
   const existing = await db.select().from(studentsTable).where(eq(studentsTable.studentId, studentId));
@@ -67,6 +72,7 @@ router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) 
   }
   const qrCode = generateQrCode();
   const today = new Date().toISOString().split("T")[0];
+  const hashedPin = await hashPassword(String(pin));
   const [student] = await db.insert(studentsTable).values({
     fullName,
     studentId,
@@ -78,6 +84,7 @@ router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) 
     dailySpent: "0",
     dailySpentDate: today,
     status: "active",
+    pin: hashedPin,
     registeredBy: req.userId!,
   }).returning();
   broadcast({ type: "STUDENT" });
@@ -117,12 +124,13 @@ router.get("/:id", requireAuth(["admin", "agent", "school"]), async (req: AuthRe
 });
 
 router.put("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
-  const { fullName, phone, schoolName, dailyLimit } = req.body;
+  const { fullName, phone, schoolName, dailyLimit, pin } = req.body;
   const updates: any = {};
   if (fullName) updates.fullName = fullName;
   if (phone) updates.phone = phone;
   if (schoolName) updates.schoolName = schoolName;
   if (dailyLimit !== undefined) updates.dailyLimit = dailyLimit.toString();
+  if (pin) updates.pin = await hashPassword(String(pin));
   const [student] = await db.update(studentsTable).set(updates).where(eq(studentsTable.id, parseInt(req.params.id))).returning();
   if (!student) {
     res.status(404).json({ error: "Not Found", message: "Student not found" });

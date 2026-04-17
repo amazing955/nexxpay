@@ -21,6 +21,7 @@ export default function SellerPOS() {
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState<number | "">("");
   const [withdrawNote, setWithdrawNote] = useState("");
+  const [withdrawPin, setWithdrawPin] = useState("");
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
 
   const { toast } = useToast();
@@ -87,11 +88,12 @@ export default function SellerPOS() {
     e.preventDefault();
     if (!withdrawAmount || Number(withdrawAmount) <= 0) return;
     try {
-      await createWithdrawal.mutateAsync({ data: { amount: Number(withdrawAmount), note: withdrawNote || undefined } });
+      await createWithdrawal.mutateAsync({ data: { amount: Number(withdrawAmount), note: withdrawNote || undefined, pin: withdrawPin } });
       toast({ title: "Withdrawal Requested", description: "Your request has been submitted. Admin will review and approve shortly." });
       setWithdrawOpen(false);
       setWithdrawAmount("");
       setWithdrawNote("");
+      setWithdrawPin("");
       queryClient.invalidateQueries({ queryKey: ["/api/withdrawal-requests"] });
     } catch (err: any) {
       toast({ variant: "destructive", title: "Request Failed", description: err.message });
@@ -271,6 +273,10 @@ export default function SellerPOS() {
             <div>
               <label className="text-xs font-semibold text-slate-400 mb-1 block">Note <span className="text-slate-500">(optional)</span></label>
               <NeonInput placeholder="e.g. Weekly earnings" value={withdrawNote} onChange={e => setWithdrawNote(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-400 mb-1 block">Your PIN</label>
+              <NeonInput type="password" required maxLength={6} placeholder="••••" value={withdrawPin} onChange={e => setWithdrawPin(e.target.value)} />
             </div>
             <div className="pt-2 flex gap-3">
               <button type="button" onClick={() => setWithdrawOpen(false)} className="flex-1 px-4 py-3 rounded-xl border border-white/10 text-slate-400 hover:bg-white/5 transition-colors text-sm">Cancel</button>

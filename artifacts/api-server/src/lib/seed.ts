@@ -79,12 +79,14 @@ export async function seedIfEmpty() {
     { studentId: "STU-2024-008", fullName: "Henry Oryem", schoolName: "Entebbe Junior School", phone: "0721234567", qrCode: "QR-HIJK8901LM", balance: "0", dailyLimit: "50000", dailySpent: "0", status: "blocked" as const },
   ];
 
+  const defaultStudentPin = await hashPassword("1111");
   const insertedStudents = [];
   for (const s of students) {
     const [student] = await db.insert(studentsTable).values({
       ...s,
       dailySpentDate: today,
       status: (s as any).status || "active",
+      pin: defaultStudentPin,
       registeredBy: agent1.id,
     }).returning();
     insertedStudents.push(student);

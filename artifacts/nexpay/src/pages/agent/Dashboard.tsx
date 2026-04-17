@@ -86,7 +86,7 @@ export default function AgentDashboard() {
   const [selectedStudent, setSelectedStudent] = useState<{ id: number; fullName: string; studentId: string; balance: number; status: string } | null>(null);
   const [selectedSeller, setSelectedSeller] = useState<SellerInfo | null>(null);
   const [sellerSearch, setSellerSearch] = useState("");
-  const [regData, setRegData] = useState({ fullName: "", studentId: "", phone: "", schoolName: "", dailyLimit: 50000 });
+  const [regData, setRegData] = useState({ fullName: "", studentId: "", phone: "", schoolName: "", dailyLimit: 50000, pin: "" });
   const [transData, setTransData] = useState({ amount: 0, pin: "" });
   const [sellerWithdrawData, setSellerWithdrawData] = useState({ amount: 0, pin: "" });
 
@@ -99,6 +99,7 @@ export default function AgentDashboard() {
   const [withdrawReqOpen, setWithdrawReqOpen] = useState(false);
   const [withdrawReqAmount, setWithdrawReqAmount] = useState<number>(0);
   const [withdrawReqNote, setWithdrawReqNote] = useState("");
+  const [withdrawReqPin, setWithdrawReqPin] = useState("");
 
   const createStudent = useCreateStudent();
   const deposit = useDepositFunds();
@@ -111,10 +112,14 @@ export default function AgentDashboard() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!regData.pin || regData.pin.length < 4) {
+      toast({ variant: "destructive", title: "PIN Required", description: "Please set a 4-digit PIN for the student." });
+      return;
+    }
     try {
       await createStudent.mutateAsync({ data: regData });
       toast({ title: "Success", description: "Student registered successfully." });
-      setRegData({ fullName: "", studentId: "", phone: "", schoolName: "", dailyLimit: 50000 });
+      setRegData({ fullName: "", studentId: "", phone: "", schoolName: "", dailyLimit: 50000, pin: "" });
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
@@ -140,7 +145,7 @@ export default function AgentDashboard() {
     const isDeposit = activeModal === "confirm-deposit";
     try {
       if (isDeposit) {
-        await deposit.mutateAsync({ data: { studentId: selectedStudent.id, amount: transData.amount } });
+        await deposit.mutateAsync({ data: { studentId: selectedStudent.id, amount: transData.amount, pin: transData.pin } });
         toast({ title: "Deposit Successful", description: `Added ${formatCurrency(transData.amount)} to the student account.` });
       } else {
         await withdraw.mutateAsync({ data: { studentId: selectedStudent.id, amount: transData.amount, pin: transData.pin } });
@@ -236,6 +241,10 @@ export default function AgentDashboard() {
                 <label className="text-xs font-semibold text-slate-400 mb-1 block">Daily Limit (UGX)</label>
                 <NeonInput type="number" min={1} step="1" value={regData.dailyLimit} onChange={(e) => setRegData({ ...regData, dailyLimit: Number(e.target.value) })} />
               </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Student PIN <span className="text-slate-500 font-normal">(4 digits)</span></label>
+                <NeonInput type="password" required maxLength={6} placeholder="e.g. 1234" value={regData.pin} onChange={(e) => setRegData({ ...regData, pin: e.target.value })} />
+              </div>
               <div className="flex items-end">
                 <NeonButton type="submit" className="w-full" isLoading={createStudent.isPending}><PlusCircle className="w-4 h-4" /> Register Student</NeonButton>
               </div>
@@ -277,12 +286,17 @@ export default function AgentDashboard() {
                 <NeonInput type="number" required min={1} step="1" value={transData.amount || ''} onChange={e => setTransData({...transData, amount: Number(e.target.value)})} />
                 {depositInsufficient && <div className="flex items-center gap-2 mt-2 text-amber-400 text-xs"><AlertTriangle className="w-3 h-3" /> Amount exceeds your wallet balance.</div>}
               </div>
-              {activeModal === "confirm-withdraw" && (
-                <div>
-                  <label className="text-xs font-semibold text-slate-400 mb-1 block">Your Agent PIN</label>
-                  <NeonInput type="password" required maxLength={4} placeholder="****" value={transData.pin} onChange={e => setTransData({...transData, pin: e.target.value})} />
-                </div>
-              )}
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">
+                  {activeModal === "confirm-deposit" ? "Your Agent PIN" : "Student's PIN"}
+                </label>
+                <p className="text-xs text-slate-500 mb-2">
+                  {activeModal === "confirm-deposit"
+                    ? "Enter your agent PIN to authorise this deposit."
+                    : "Hand the device to the student to enter their card PIN."}
+                </p>
+                <NeonInput type="password" required maxLength={6} placeholder="••••" value={transData.pin} onChange={e => setTransData({...transData, pin: e.target.value})} />
+              </div>
               <div className="pt-4 flex gap-3">
                 <button type="button" onClick={() => { setActiveModal(null); setSelectedStudent(null); }} className="flex-1 px-4 py-3 rounded-xl border border-white/10 text-slate-400 hover:bg-white/5 transition-colors text-sm">Cancel</button>
                 <NeonButton type="submit" className="flex-1" variant={activeModal === "confirm-deposit" ? "primary" : "danger"} disabled={depositInsufficient} isLoading={activeModal === "confirm-deposit" ? deposit.isPending : withdraw.isPending}>Confirm {activeModal === "confirm-deposit" ? "Deposit" : "Withdrawal"}</NeonButton>
@@ -357,11 +371,12 @@ export default function AgentDashboard() {
               e.preventDefault();
               if (!withdrawReqAmount || withdrawReqAmount <= 0) return;
               try {
-                await createWithdrawal.mutateAsync({ data: { amount: withdrawReqAmount, note: withdrawReqNote || undefined } });
+                await createWithdrawal.mutateAsync({ data: { amount: withdrawReqAmount, note: withdrawReqNote || undefined, pin: withdrawReqPin } });
                 toast({ title: "Withdrawal Requested", description: "Your request has been submitted. Admin will review and approve shortly." });
                 setWithdrawReqOpen(false);
                 setWithdrawReqAmount(0);
                 setWithdrawReqNote("");
+                setWithdrawReqPin("");
                 queryClient.invalidateQueries({ queryKey: ["/api/withdrawal-requests"] });
               } catch (err: any) {
                 toast({ variant: "destructive", title: "Request Failed", description: err.message });
@@ -378,6 +393,10 @@ export default function AgentDashboard() {
               <div>
                 <label className="text-xs font-semibold text-slate-400 mb-1 block">Note <span className="text-slate-500">(optional)</span></label>
                 <NeonInput placeholder="e.g. Agent payout" value={withdrawReqNote} onChange={e => setWithdrawReqNote(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">Your PIN</label>
+                <NeonInput type="password" required maxLength={6} placeholder="••••" value={withdrawReqPin} onChange={e => setWithdrawReqPin(e.target.value)} />
               </div>
               <div className="pt-2 flex gap-3">
                 <button type="button" onClick={() => setWithdrawReqOpen(false)} className="flex-1 px-4 py-3 rounded-xl border border-white/10 text-slate-400 hover:bg-white/5 transition-colors text-sm">Cancel</button>

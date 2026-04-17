@@ -17,6 +17,7 @@ export const studentsTable = pgTable("students", {
   dailySpent: numeric("daily_spent", { precision: 12, scale: 2 }).notNull().default("0"),
   dailySpentDate: text("daily_spent_date"),
   status: studentStatusEnum("status").notNull().default("active"),
+  pin: text("pin"),
   registeredBy: integer("registered_by").references(() => usersTable.id),
   cardPrinted: boolean("card_printed").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),

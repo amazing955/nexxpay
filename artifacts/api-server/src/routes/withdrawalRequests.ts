@@ -4,6 +4,7 @@ import { eq, desc, and } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
 import { broadcast } from "../lib/eventBus.js";
+import { verifyPinWithLegacyFallback, hashPassword } from "../lib/auth.js";
 
 const router = Router();
 
@@ -48,9 +49,13 @@ router.get("/", requireAuth(["admin", "agent", "seller"]), async (req: AuthReque
 });
 
 router.post("/", requireAuth(["agent", "seller"]), async (req: AuthRequest, res) => {
-  const { amount, note } = req.body;
+  const { amount, note, pin } = req.body;
   if (!amount || parseFloat(amount) <= 0) {
     res.status(400).json({ error: "Bad Request", message: "Valid amount is required" });
+    return;
+  }
+  if (!pin) {
+    res.status(400).json({ error: "Bad Request", message: "Your PIN is required to submit a withdrawal request" });
     return;
   }
 
@@ -58,6 +63,18 @@ router.post("/", requireAuth(["agent", "seller"]), async (req: AuthRequest, res)
   if (!user) {
     res.status(404).json({ error: "Not Found", message: "User not found" });
     return;
+  }
+
+  // Verify requester's own PIN
+  const { valid: pinValid, legacy: pinLegacy } = user.pin
+    ? await verifyPinWithLegacyFallback(String(pin), user.pin)
+    : { valid: false, legacy: false };
+  if (!pinValid) {
+    res.status(403).json({ error: "Forbidden", message: "Invalid PIN" });
+    return;
+  }
+  if (pinLegacy) {
+    await db.update(usersTable).set({ pin: await hashPassword(String(pin)) }).where(eq(usersTable.id, user.id));
   }
 
   const currentBalance = parseFloat(user.balance || "0");

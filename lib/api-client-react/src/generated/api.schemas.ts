@@ -127,6 +127,8 @@ export interface CreateStudentRequest {
   fullName: string;
   studentId: string;
   phone: string;
+  schoolName: string;
+  pin: string;
   dailyLimit?: number;
 }
 
@@ -175,6 +177,7 @@ export interface ReverseTransactionResponse {
 export interface DepositRequest {
   studentId: number;
   amount: number;
+  pin: string;
   note?: string;
 }
 
@@ -285,6 +288,7 @@ export interface WithdrawalRequest {
 
 export interface CreateWithdrawalRequestBody {
   amount: number;
+  pin: string;
   note?: string;
 }
 

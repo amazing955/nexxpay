@@ -84,15 +84,27 @@ router.get("/", requireAuth(["admin", "agent", "seller"]), async (req: AuthReque
 });
 
 router.post("/deposit", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
-  const { studentId, amount, note } = req.body;
-  if (!studentId || !amount || amount <= 0) {
-    res.status(400).json({ error: "Bad Request", message: "Invalid deposit data" });
+  const { studentId, amount, note, pin } = req.body;
+  if (!studentId || !amount || amount <= 0 || !pin) {
+    res.status(400).json({ error: "Bad Request", message: "Invalid deposit data — PIN is required" });
     return;
   }
   const [performer] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
   if (!performer) {
     res.status(404).json({ error: "Not Found", message: "Agent not found" });
     return;
+  }
+
+  // Verify performer's PIN
+  const { valid: pinValid, legacy: pinLegacy } = performer?.pin
+    ? await verifyPinWithLegacyFallback(String(pin), performer.pin)
+    : { valid: false, legacy: false };
+  if (!pinValid) {
+    res.status(403).json({ error: "Forbidden", message: "Invalid PIN" });
+    return;
+  }
+  if (pinLegacy) {
+    await db.update(usersTable).set({ pin: await hashPassword(String(pin)) }).where(eq(usersTable.id, performer.id));
   }
 
   const depositAmount = parseFloat(amount.toString());
@@ -161,24 +173,31 @@ router.post("/deposit", requireAuth(["admin", "agent"]), async (req: AuthRequest
 router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) => {
   const { studentId, amount, pin, note } = req.body;
   if (!studentId || !amount || amount <= 0 || !pin) {
-    res.status(400).json({ error: "Bad Request", message: "Invalid withdrawal data" });
+    res.status(400).json({ error: "Bad Request", message: "Invalid withdrawal data — student PIN is required" });
     return;
   }
   const [performer] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
-  const { valid: pinValid, legacy: pinLegacy } = performer?.pin
-    ? await verifyPinWithLegacyFallback(String(pin), performer.pin)
-    : { valid: false, legacy: false };
-  if (!performer || !pinValid) {
-    res.status(403).json({ error: "Forbidden", message: "Invalid PIN" });
+  if (!performer) {
+    res.status(404).json({ error: "Not Found", message: "Performer not found" });
     return;
-  }
-  if (pinLegacy) {
-    await db.update(usersTable).set({ pin: await hashPassword(String(pin)) }).where(eq(usersTable.id, performer.id));
   }
   const [student] = await db.select().from(studentsTable).where(eq(studentsTable.id, studentId));
   if (!student) {
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
+  }
+  // Verify the STUDENT's PIN (entered by student at agent device, like ATM)
+  if (!student.pin) {
+    res.status(403).json({ error: "Forbidden", message: "This student has no PIN set. Ask an admin or agent to set one first." });
+    return;
+  }
+  const { valid: pinValid, legacy: pinLegacy } = await verifyPinWithLegacyFallback(String(pin), student.pin);
+  if (!pinValid) {
+    res.status(403).json({ error: "Forbidden", message: "Invalid student PIN" });
+    return;
+  }
+  if (pinLegacy) {
+    await db.update(studentsTable).set({ pin: await hashPassword(String(pin)) }).where(eq(studentsTable.id, student.id));
   }
   if (student.status === "blocked") {
     res.status(403).json({ error: "Forbidden", message: "This card is blocked and cannot accept transactions" });
