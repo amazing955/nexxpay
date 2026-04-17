@@ -56,8 +56,9 @@ export default function Users() {
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetTarget) return;
-    if (!resetData.newPassword && !resetData.newPin) {
-      toast({ variant: "destructive", title: "Error", description: "Enter a new password and/or PIN." });
+    const hasPinRole = resetTarget.role === 'agent' || resetTarget.role === 'seller';
+    if (!resetData.newPassword && !(hasPinRole && resetData.newPin)) {
+      toast({ variant: "destructive", title: "Error", description: hasPinRole ? "Enter a new password and/or PIN." : "Enter a new password." });
       return;
     }
     try {
@@ -170,15 +171,13 @@ export default function Users() {
                             <Wallet className="w-4 h-4" />
                           </button>
                         )}
-                        {(user.role === 'agent' || user.role === 'seller') && (
-                          <button
-                            onClick={() => { setResetTarget(user); setResetData({ newPassword: "", newPin: "" }); }}
-                            className="p-2 bg-amber-500/10 hover:bg-amber-500/20 rounded-lg text-amber-400 transition-colors"
-                            title="Reset Password / PIN"
-                          >
-                            <KeyRound className="w-4 h-4" />
-                          </button>
-                        )}
+                        <button
+                          onClick={() => { setResetTarget(user); setResetData({ newPassword: "", newPin: "" }); }}
+                          className="p-2 bg-amber-500/10 hover:bg-amber-500/20 rounded-lg text-amber-400 transition-colors"
+                          title="Reset Password / PIN"
+                        >
+                          <KeyRound className="w-4 h-4" />
+                        </button>
                         <button
                           onClick={() => handleDelete(user.id)}
                           className="p-2 bg-rose-500/10 hover:bg-rose-500/20 rounded-lg text-rose-400 transition-colors"
@@ -318,15 +317,21 @@ export default function Users() {
             )}
             <form onSubmit={handleReset} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-slate-400 mb-1 block">New Password <span className="text-slate-500">(leave blank to keep current)</span></label>
+                <label className="text-xs font-semibold text-slate-400 mb-1 block">
+                  New Password{' '}
+                  {(resetTarget?.role === 'agent' || resetTarget?.role === 'seller')
+                    ? <span className="text-slate-500">(leave blank to keep current)</span>
+                    : <span className="text-rose-400">*</span>}
+                </label>
                 <NeonInput
                   type="password"
+                  required={resetTarget?.role !== 'agent' && resetTarget?.role !== 'seller'}
                   placeholder="Enter new password..."
                   value={resetData.newPassword}
                   onChange={(e) => setResetData({...resetData, newPassword: e.target.value})}
                 />
               </div>
-              {resetTarget?.role === 'agent' && (
+              {(resetTarget?.role === 'agent' || resetTarget?.role === 'seller') && (
                 <div>
                   <label className="text-xs font-semibold text-slate-400 mb-1 block">New PIN <span className="text-slate-500">(leave blank to keep current)</span></label>
                   <NeonInput
