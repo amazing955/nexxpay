@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, numeric, integer, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, numeric, integer, boolean, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { studentsTable } from "./students";
@@ -15,6 +15,8 @@ export const transactionsTable = pgTable("transactions", {
   balanceAfter: numeric("balance_after", { precision: 12, scale: 2 }).notNull(),
   performedBy: integer("performed_by").notNull().references(() => usersTable.id),
   note: text("note"),
+  reversed: boolean("reversed").default(false).notNull(),
+  reversalOf: integer("reversal_of"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

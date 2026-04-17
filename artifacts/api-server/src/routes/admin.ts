@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, systemLogsTable, usersTable } from "@workspace/db";
+import { db, systemLogsTable, usersTable, transactionsTable, studentsTable } from "@workspace/db";
 import { eq, desc, and, SQL } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
@@ -77,6 +77,104 @@ router.post("/fund-agent", requireAuth(["admin"]), async (req: AuthRequest, res)
     message: `Agent wallet funded with UGX ${fundAmount.toLocaleString()}`,
     agentId: agent.id,
     newBalance: newAgentBalance,
+  });
+});
+
+router.post("/transactions/:id/reverse", requireAuth(["admin"]), async (req: AuthRequest, res) => {
+  const txId = parseInt(req.params.id);
+  const { reason } = req.body as { reason?: string };
+
+  if (isNaN(txId)) {
+    res.status(400).json({ error: "Bad Request", message: "Invalid transaction ID" });
+    return;
+  }
+
+  const [original] = await db.select().from(transactionsTable).where(eq(transactionsTable.id, txId));
+  if (!original) {
+    res.status(404).json({ error: "Not Found", message: "Transaction not found" });
+    return;
+  }
+  if (original.reversed) {
+    res.status(409).json({ error: "Conflict", message: "This transaction has already been reversed" });
+    return;
+  }
+  if (original.reversalOf !== null) {
+    res.status(409).json({ error: "Conflict", message: "Cannot reverse a reversal transaction" });
+    return;
+  }
+
+  const [student] = await db.select().from(studentsTable).where(eq(studentsTable.id, original.studentId));
+  if (!student) {
+    res.status(404).json({ error: "Not Found", message: "Student not found" });
+    return;
+  }
+
+  const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  if (!admin) {
+    res.status(404).json({ error: "Not Found", message: "Admin not found" });
+    return;
+  }
+
+  const origAmount = parseFloat(original.amount);
+  const origBalanceBefore = parseFloat(original.balanceBefore);
+  const origBalanceAfter = parseFloat(original.balanceAfter);
+  const currentBalance = parseFloat(student.balance || "0");
+
+  const balanceChange = origBalanceAfter - origBalanceBefore;
+  const reversalAmount = Math.abs(balanceChange);
+  const newBalance = currentBalance - balanceChange;
+
+  if (newBalance < 0) {
+    res.status(400).json({ error: "Bad Request", message: "Reversal would result in negative student balance" });
+    return;
+  }
+
+  const reversalType = balanceChange > 0 ? "withdraw" : "deposit";
+  const noteText = `[REVERSAL of #${txId}]${reason ? ` ${reason}` : ""}`;
+
+  await db.update(transactionsTable)
+    .set({ reversed: true })
+    .where(eq(transactionsTable.id, txId));
+
+  await db.update(studentsTable)
+    .set({ balance: newBalance.toFixed(2) })
+    .where(eq(studentsTable.id, student.id));
+
+  const [reversalTx] = await db.insert(transactionsTable).values({
+    studentId: student.id,
+    type: reversalType as any,
+    amount: reversalAmount.toFixed(2),
+    balanceBefore: currentBalance.toFixed(2),
+    balanceAfter: newBalance.toFixed(2),
+    performedBy: req.userId!,
+    note: noteText,
+    reversalOf: txId,
+    reversed: false,
+  }).returning();
+
+  await logEvent({
+    action: "REVERSAL",
+    performedBy: req.userId,
+    performedByName: admin.fullName,
+    target: `transaction:${txId}`,
+    details: {
+      originalTxId: txId,
+      reversalTxId: reversalTx.id,
+      student: student.fullName,
+      amount: origAmount,
+      originalType: original.type,
+      newStudentBalance: newBalance,
+      reason: reason || "",
+    },
+    ipAddress: req.ip,
+  });
+
+  broadcast({ type: "TRANSACTION" });
+
+  res.json({
+    message: `Transaction #${txId} reversed successfully`,
+    reversalTransactionId: reversalTx.id,
+    newStudentBalance: newBalance,
   });
 });
 

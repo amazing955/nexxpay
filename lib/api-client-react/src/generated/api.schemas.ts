@@ -157,7 +157,19 @@ export interface Transaction {
   performedBy: number;
   performedByName: string;
   note?: string;
+  reversed: boolean;
+  reversalOf: number | null;
   createdAt: string;
+}
+
+export interface ReverseTransactionRequest {
+  reason?: string;
+}
+
+export interface ReverseTransactionResponse {
+  message: string;
+  reversalTransactionId: number;
+  newStudentBalance: number;
 }
 
 export interface DepositRequest {

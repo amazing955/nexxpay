@@ -22,6 +22,8 @@ function formatTx(tx: any, studentName: string, studentCode: string, performedBy
     performedBy: tx.performedBy,
     performedByName,
     note: tx.note || "",
+    reversed: tx.reversed ?? false,
+    reversalOf: tx.reversalOf ?? null,
     createdAt: tx.createdAt instanceof Date ? tx.createdAt.toISOString() : tx.createdAt,
   };
 }

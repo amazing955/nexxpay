@@ -37,6 +37,8 @@ import type {
   PaymentRequest,
   ReportData,
   ResetCredentialsRequest,
+  ReverseTransactionRequest,
+  ReverseTransactionResponse,
   Student,
   SystemLog,
   Transaction,
@@ -2613,4 +2615,91 @@ export const useResetCredentials = <
   TContext
 > => {
   return useMutation(getResetCredentialsMutationOptions(options));
+};
+
+/**
+ * @summary Reverse a transaction by ID (admin only)
+ */
+export const getReverseTransactionUrl = (id: number) => {
+  return `/api/admin/transactions/${id}/reverse`;
+};
+
+export const reverseTransaction = async (
+  id: number,
+  reverseTransactionRequest: ReverseTransactionRequest,
+  options?: RequestInit,
+): Promise<ReverseTransactionResponse> => {
+  return customFetch<ReverseTransactionResponse>(getReverseTransactionUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(reverseTransactionRequest),
+  });
+};
+
+export const getReverseTransactionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reverseTransaction>>,
+    TError,
+    { id: number; data: BodyType<ReverseTransactionRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reverseTransaction>>,
+  TError,
+  { id: number; data: BodyType<ReverseTransactionRequest> },
+  TContext
+> => {
+  const mutationKey = ["reverseTransaction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reverseTransaction>>,
+    { id: number; data: BodyType<ReverseTransactionRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return reverseTransaction(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReverseTransactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reverseTransaction>>
+>;
+export type ReverseTransactionMutationBody = BodyType<ReverseTransactionRequest>;
+export type ReverseTransactionMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Reverse a transaction by ID (admin only)
+ */
+export const useReverseTransaction = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reverseTransaction>>,
+    TError,
+    { id: number; data: BodyType<ReverseTransactionRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reverseTransaction>>,
+  TError,
+  { id: number; data: BodyType<ReverseTransactionRequest> },
+  TContext
+> => {
+  return useMutation(getReverseTransactionMutationOptions(options));
 };
