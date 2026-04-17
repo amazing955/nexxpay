@@ -2,25 +2,7 @@ uploads = []
 generated = []
 
 [[outputs]]
-id = "VXrBsHY5zGCMljjnoR1cF"
-uri = "file://NexPay_Documentation.docx"
-type = "word_document"
-title = "NexPay — Technical & Functional Documentation"
-
-[[outputs]]
-id = "8Ci9hORw_3QKvnQ6UmmOw"
-uri = "file://NexPay_Documentation.pdf"
+id = "vtOEwcF_Vx2UCOb76O1Ku"
+uri = "file://NexPay_Full_User_Manual.pdf"
 type = "pdf"
-title = "NexPay Documentation"
-
-[[outputs]]
-id = "Lx4THNjZsnMz8PAcPiimP"
-uri = "file://NexPay_User_Manual.pdf"
-type = "pdf"
-title = "NexPay User Manual — Parents, Agents & Sellers"
-
-[[outputs]]
-id = "3pg-MYC0wOFYzvWQJ3TQq"
-uri = "file://NexPay_Project_Documentation.pdf"
-type = "pdf"
-title = "NexPay — Full Academic Project Documentation"
+title = "NexPay — Complete User Manual (All 6 Modules)"
