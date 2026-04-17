@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, usersTable } from "@workspace/db";
-import { eq, and, SQL } from "drizzle-orm";
+import { db, usersTable, transactionsTable, withdrawalRequestsTable, systemLogsTable, studentsTable, parentTopupsTable } from "@workspace/db";
+import { eq, and, SQL, isNotNull } from "drizzle-orm";
 import { hashPassword, verifyPassword } from "../lib/auth.js";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
@@ -101,6 +101,23 @@ router.delete("/:id", requireAuth(["admin"]), async (req: AuthRequest, res) => {
     return;
   }
   const [target] = await db.select().from(usersTable).where(eq(usersTable.id, id));
+  if (!target) {
+    res.status(404).json({ error: "Not Found", message: "User not found" });
+    return;
+  }
+
+  const [txCheck] = await db.select({ id: transactionsTable.id }).from(transactionsTable).where(eq(transactionsTable.performedBy, id)).limit(1);
+  const [wrCheck] = await db.select({ id: withdrawalRequestsTable.id }).from(withdrawalRequestsTable).where(eq(withdrawalRequestsTable.userId, id)).limit(1);
+  if (txCheck || wrCheck) {
+    res.status(409).json({ error: "Conflict", message: `Cannot delete ${target.fullName} — they have existing transaction records. Suspend the account instead.` });
+    return;
+  }
+
+  await db.update(systemLogsTable).set({ performedBy: null }).where(eq(systemLogsTable.performedBy, id));
+  await db.update(studentsTable).set({ registeredBy: null }).where(eq(studentsTable.registeredBy, id));
+  await db.update(parentTopupsTable).set({ reviewedBy: null }).where(eq(parentTopupsTable.reviewedBy, id));
+  await db.update(withdrawalRequestsTable).set({ processedBy: null }).where(eq(withdrawalRequestsTable.processedBy, id));
+
   await db.delete(usersTable).where(eq(usersTable.id, id));
   const [admin] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
   await logEvent({
