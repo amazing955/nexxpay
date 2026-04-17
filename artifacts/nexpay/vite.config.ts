@@ -27,9 +27,23 @@ if (!basePath) {
   );
 }
 
+// Dev-only: inject an auth-bootstrap snippet so screenshot tooling can pass
+// a token via ?nexpay_auth=TOKEN and have it stored before React mounts.
+const devAuthBootstrap = {
+  name: "dev-auth-bootstrap",
+  transformIndexHtml(html: string) {
+    if (process.env.NODE_ENV === "production") return html;
+    const snippet = `<script>
+(function(){var p=new URLSearchParams(location.search);var t=p.get('nexpay_auth');if(t){try{localStorage.setItem('nexpay_token',t);}catch(e){}p.delete('nexpay_auth');var qs=p.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:''));}})();
+</script>`;
+    return html.replace("</head>", snippet + "</head>");
+  },
+};
+
 export default defineConfig({
   base: basePath,
   plugins: [
+    devAuthBootstrap,
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),

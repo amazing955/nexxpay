@@ -1,0 +1,32 @@
+{pkgs}: {
+  deps = [
+    pkgs.wkhtmltopdf
+    pkgs.gdk-pixbuf
+    pkgs.gtk3
+    pkgs.freetype
+    pkgs.mesa
+    pkgs.libxkbcommon
+    pkgs.libdrm
+    pkgs.at-spi2-atk
+    pkgs.xorg.libxcb
+    pkgs.xorg.libXrender
+    pkgs.xorg.libXfixes
+    pkgs.nspr
+    pkgs.libxml2
+    pkgs.pango
+    pkgs.cairo
+    pkgs.dbus
+    pkgs.fontconfig
+    pkgs.cups
+    pkgs.atk
+    pkgs.alsa-lib
+    pkgs.xorg.libXext
+    pkgs.xorg.libXrandr
+    pkgs.xorg.libXdamage
+    pkgs.xorg.libXcomposite
+    pkgs.xorg.libX11
+    pkgs.expat
+    pkgs.nss
+    pkgs.glib
+  ];
+}

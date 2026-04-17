@@ -6,3 +6,9 @@ id = "vtOEwcF_Vx2UCOb76O1Ku"
 uri = "file://NexPay_Full_User_Manual.pdf"
 type = "pdf"
 title = "NexPay — Complete User Manual (All 6 Modules)"
+
+[[outputs]]
+id = "t_gsviqebu63ZN47MoOJQ"
+uri = "file://NexPay_User_Manual.pdf"
+type = "pdf"
+title = "NexPay User Manual v2.0"
