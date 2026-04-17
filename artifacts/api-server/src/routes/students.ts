@@ -5,6 +5,7 @@ import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { randomBytes } from "crypto";
 import { broadcast } from "../lib/eventBus.js";
 import { hashPassword } from "../lib/auth.js";
+import { syncStudent } from "../lib/mysqlLog.js";
 
 const router = Router();
 
@@ -87,6 +88,7 @@ router.post("/", requireAuth(["admin", "agent"]), async (req: AuthRequest, res) 
     pin: hashedPin,
     registeredBy: req.userId!,
   }).returning();
+  syncStudent(student);
   broadcast({ type: "STUDENT" });
   res.status(201).json(formatStudent(student));
 });
@@ -136,6 +138,7 @@ router.put("/:id", requireAuth(["admin", "agent"]), async (req: AuthRequest, res
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
   }
+  syncStudent(student);
   broadcast({ type: "STUDENT" });
   res.json(formatStudent(student));
 });
@@ -164,6 +167,7 @@ router.patch("/:id/status", requireAuth(["admin", "agent", "school"]), async (re
     res.status(404).json({ error: "Not Found", message: "Student not found" });
     return;
   }
+  syncStudent(student);
   broadcast({ type: "STUDENT" });
   res.json(formatStudent(student));
 });

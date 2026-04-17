@@ -6,6 +6,7 @@ import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
 import { getDailyResetKey } from "../lib/dailyReset.js";
 import { broadcast } from "../lib/eventBus.js";
+import { syncTransaction, syncStudent, syncUser } from "../lib/mysqlLog.js";
 
 const router = Router();
 
@@ -162,6 +163,12 @@ router.post("/deposit", requireAuth(["admin", "agent"]), async (req: AuthRequest
     ipAddress: req.ip,
   });
 
+  syncTransaction(tx);
+  syncStudent({ ...student, balance: balanceAfter.toString() });
+  if (performer.role === "agent") {
+    syncUser({ ...performer, balance: (parseFloat(performer.balance || "0") - depositAmount).toString() });
+  }
+
   broadcast({ type: "TRANSACTION", studentId });
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, performer?.fullName || ""),
@@ -242,6 +249,12 @@ router.post("/withdraw", requireAuth(["admin", "agent"]), async (req: AuthReques
     ipAddress: req.ip,
   });
 
+  syncTransaction(tx);
+  syncStudent({ ...student, balance: balanceAfter.toString() });
+  if (performer.role === "agent") {
+    syncUser({ ...performer, balance: (parseFloat(performer.balance || "0") + withdrawAmount).toString() });
+  }
+
   broadcast({ type: "TRANSACTION", studentId });
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, performer?.fullName || ""),
@@ -319,6 +332,12 @@ router.post("/payment", requireAuth(["admin", "seller"]), async (req: AuthReques
     ipAddress: req.ip,
   });
 
+  syncTransaction(tx);
+  syncStudent({ ...student, balance: balanceAfter.toString(), dailySpent: (dailySpent + payAmount).toString() });
+  if (seller && seller.role === "seller") {
+    syncUser({ ...seller, balance: (parseFloat(seller.balance || "0") + payAmount).toString() });
+  }
+
   broadcast({ type: "TRANSACTION", studentId });
   res.status(201).json({
     transaction: formatTx(tx, student.fullName, student.studentId, seller?.fullName || ""),
@@ -378,6 +397,11 @@ router.post("/withdraw-seller", requireAuth(["admin", "agent"]), async (req: Aut
     details: { amount: withdrawAmount, sellerName: seller.fullName, sellerNewBalance: newSellerBalance },
     ipAddress: req.ip,
   });
+
+  syncUser({ ...seller, balance: newSellerBalance.toString() });
+  if (performer.role === "agent") {
+    syncUser({ ...performer, balance: (parseFloat(performer.balance || "0") + withdrawAmount).toString() });
+  }
 
   broadcast({ type: "USER" });
   res.status(201).json({

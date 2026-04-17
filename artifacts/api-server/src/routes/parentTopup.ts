@@ -4,6 +4,7 @@ import { eq, desc } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { broadcast } from "../lib/eventBus.js";
 import { logEvent } from "../lib/systemLog.js";
+import { syncParentTopup, syncStudent, syncTransaction } from "../lib/mysqlLog.js";
 
 const router = Router();
 
@@ -39,6 +40,7 @@ router.post("/topup", async (req: Request, res: Response) => {
     status: "pending",
   }).returning();
 
+  syncParentTopup(topup);
   broadcast({ type: "TOPUP_REQUEST", studentName: student.fullName, transactionRef: transactionRef.trim() });
 
   await logEvent({
@@ -108,9 +110,10 @@ router.patch("/topup-requests/:id/approve", requireAuth(["admin"]), async (req: 
   const balanceBefore = parseFloat(student.balance);
   const newBalance = balanceBefore + amount;
 
-  await db.transaction(async (tx) => {
-    await tx.update(studentsTable).set({ balance: String(newBalance) }).where(eq(studentsTable.id, student.id));
-    await tx.insert(transactionsTable).values({
+  let newTxRecord: any = null;
+  await db.transaction(async (dbTx) => {
+    await dbTx.update(studentsTable).set({ balance: String(newBalance) }).where(eq(studentsTable.id, student.id));
+    [newTxRecord] = await dbTx.insert(transactionsTable).values({
       studentId: student.id,
       type: "deposit",
       amount: String(amount),
@@ -118,13 +121,17 @@ router.patch("/topup-requests/:id/approve", requireAuth(["admin"]), async (req: 
       balanceAfter: String(newBalance),
       note: `Parent top-up — Ref: ${topup.transactionRef}`,
       performedBy: req.userId!,
-    });
-    await tx.update(parentTopupsTable).set({
+    }).returning();
+    await dbTx.update(parentTopupsTable).set({
       status: "approved",
       reviewedBy: req.userId!,
       reviewedAt: new Date(),
     }).where(eq(parentTopupsTable.id, id));
   });
+
+  if (newTxRecord) syncTransaction(newTxRecord);
+  syncStudent({ ...student, balance: String(newBalance) });
+  syncParentTopup({ ...topup, status: "approved", reviewedBy: req.userId!, reviewedAt: new Date() });
 
   broadcast({ type: "TRANSACTION", studentId: student.id });
 
@@ -162,6 +169,8 @@ router.patch("/topup-requests/:id/reject", requireAuth(["admin"]), async (req: A
     reviewNote: req.body.note || null,
     reviewedAt: new Date(),
   }).where(eq(parentTopupsTable.id, id));
+
+  syncParentTopup({ ...topup, status: "rejected", reviewedBy: req.userId!, reviewNote: req.body.note || null, reviewedAt: new Date() });
 
   await logEvent({
     action: "TOPUP_REJECTED",

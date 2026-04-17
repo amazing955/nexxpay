@@ -4,6 +4,7 @@ import { eq, and, SQL, isNotNull } from "drizzle-orm";
 import { hashPassword, verifyPassword } from "../lib/auth.js";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
+import { syncUser } from "../lib/mysqlLog.js";
 
 const router = Router();
 
@@ -66,6 +67,7 @@ router.post("/", requireAuth(["admin"]), async (req: AuthRequest, res) => {
     details: { username, fullName, role },
     ipAddress: req.ip,
   });
+  syncUser(user);
   res.status(201).json(formatUser(user));
 });
 
@@ -91,6 +93,7 @@ router.put("/:id", requireAuth(["admin"]), async (req: AuthRequest, res) => {
     res.status(404).json({ error: "Not Found", message: "User not found" });
     return;
   }
+  syncUser(user);
   res.json(formatUser(user));
 });
 
@@ -142,6 +145,7 @@ router.patch("/:id/status", requireAuth(["admin"]), async (req: AuthRequest, res
     res.status(404).json({ error: "Not Found", message: "User not found" });
     return;
   }
+  syncUser(user);
   res.json(formatUser(user));
 });
 

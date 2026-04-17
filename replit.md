@@ -32,10 +32,14 @@ Core features include:
 - **System Monitoring**: An admin dashboard (`/admin/monitor`) provides real-time system health metrics, including CPU, memory, database performance, and error rates, with configurable warning thresholds.
 - **Audit Logging**: `system_logs` tracks critical actions and events for accountability.
 
+- **Dual-Database Mirroring**: Every write operation is dual-written to both PostgreSQL (primary) and an external Hostinger MySQL database (mirror). PostgreSQL serves all reads; MySQL receives fire-and-forget async writes covering all 6 tables: `nexpay_users`, `nexpay_students`, `nexpay_transactions`, `nexpay_parent_topups`, `nexpay_withdrawal_requests`, `nexpay_system_logs`. The MySQL mirror enables external monitoring via phpMyAdmin. Implemented in `artifacts/api-server/src/lib/mysqlLog.ts`.
+
 ## External Dependencies
 
-- **PostgreSQL**: Primary database for all application data.
+- **PostgreSQL**: Primary database for all application data (reads + writes).
+- **MySQL (Hostinger)**: External mirror database for all entities. Tables auto-created on first connection. Accessible via phpMyAdmin at `nexpaydb.nextsolutionz.tech`. Secret: `MYSQL_LOGS_URL`. User: `u536273538_neypay`, DB: `u536273538_nexpay`.
 - **Drizzle ORM**: TypeScript ORM for interacting with PostgreSQL.
+- **mysql2**: Node.js MySQL client for the Hostinger mirror writes.
 - **Pino**: Structured logger for API server.
 - **qrcode.react**: React component for rendering QR codes.
 - **html5-qrcode**: Library for scanning QR codes using a camera.
