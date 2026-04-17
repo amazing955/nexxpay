@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { db, studentsTable, parentTopupsTable, usersTable, transactionsTable } from "@workspace/db";
+import type { Transaction } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { broadcast } from "../lib/eventBus.js";
@@ -110,7 +111,7 @@ router.patch("/topup-requests/:id/approve", requireAuth(["admin"]), async (req: 
   const balanceBefore = parseFloat(student.balance);
   const newBalance = balanceBefore + amount;
 
-  let newTxRecord: any = null;
+  let newTxRecord: Transaction | null = null;
   await db.transaction(async (dbTx) => {
     await dbTx.update(studentsTable).set({ balance: String(newBalance) }).where(eq(studentsTable.id, student.id));
     [newTxRecord] = await dbTx.insert(transactionsTable).values({

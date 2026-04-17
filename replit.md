@@ -37,7 +37,7 @@ Core features include:
 ## External Dependencies
 
 - **PostgreSQL**: Primary database for all application data (reads + writes).
-- **MySQL (Hostinger)**: External mirror database for all entities. Tables auto-created on first connection. Accessible via phpMyAdmin at `nexpaydb.nextsolutionz.tech`. Secret: `MYSQL_LOGS_URL`. User: `u536273538_neypay`, DB: `u536273538_nexpay`.
+- **MySQL (Hostinger)**: External mirror database for all entities. Tables auto-created on first connection. Connection configured via the `MYSQL_LOGS_URL` environment secret.
 - **Drizzle ORM**: TypeScript ORM for interacting with PostgreSQL.
 - **mysql2**: Node.js MySQL client for the Hostinger mirror writes.
 - **Pino**: Structured logger for API server.
