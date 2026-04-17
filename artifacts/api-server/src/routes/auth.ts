@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { hashPassword, verifyPassword, verifyPasswordWithLegacyFallback, createSession, destroySession } from "../lib/auth.js";
+import { hashPassword, verifyPassword, verifyPasswordWithLegacyFallback, verifyPinWithLegacyFallback, createSession, destroySession } from "../lib/auth.js";
 import { requireAuth, AuthRequest } from "../middlewares/requireAuth.js";
 import { logEvent } from "../lib/systemLog.js";
 
@@ -101,6 +101,46 @@ router.patch("/change-password", requireAuth(), async (req: AuthRequest, res) =>
     ipAddress: req.ip,
   });
   res.json({ success: true, message: "Password changed successfully" });
+});
+
+router.patch("/change-pin", requireAuth(["agent", "seller"]), async (req: AuthRequest, res) => {
+  const { currentPin, newPin } = req.body;
+  if (!currentPin || !newPin) {
+    res.status(400).json({ error: "Bad Request", message: "Current PIN and new PIN are required" });
+    return;
+  }
+  if (!/^\d{4}$/.test(String(newPin))) {
+    res.status(400).json({ error: "Bad Request", message: "New PIN must be exactly 4 digits" });
+    return;
+  }
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!));
+  if (!user) {
+    res.status(404).json({ error: "Not Found", message: "User not found" });
+    return;
+  }
+  if (!user.pin) {
+    res.status(400).json({ error: "Bad Request", message: "No PIN is set on this account" });
+    return;
+  }
+  const { valid, legacy } = await verifyPinWithLegacyFallback(String(currentPin), user.pin);
+  if (!valid) {
+    res.status(401).json({ error: "Unauthorized", message: "Current PIN is incorrect" });
+    return;
+  }
+  if (!legacy && String(currentPin) === String(newPin)) {
+    res.status(400).json({ error: "Bad Request", message: "New PIN must be different from current PIN" });
+    return;
+  }
+  const newPinHash = await hashPassword(String(newPin));
+  await db.update(usersTable).set({ pin: newPinHash }).where(eq(usersTable.id, req.userId!));
+  await logEvent({
+    action: "PIN_CHANGED",
+    performedBy: user.id,
+    performedByName: user.fullName,
+    details: { username: user.username },
+    ipAddress: req.ip,
+  });
+  res.json({ success: true, message: "PIN changed successfully" });
 });
 
 router.patch("/upload-avatar", requireAuth(), async (req: AuthRequest, res) => {

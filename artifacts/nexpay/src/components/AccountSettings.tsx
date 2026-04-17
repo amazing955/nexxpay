@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
   Lock,
+  Hash,
   Eye,
   EyeOff,
   Sun,
@@ -26,6 +27,7 @@ interface AccountSettingsProps {
 }
 
 type PasswordState = "idle" | "loading" | "success" | "error";
+type PinState = "idle" | "loading" | "success" | "error";
 type AvatarState = "idle" | "loading" | "success" | "error";
 
 function compressImage(file: File, maxSizePx = 256): Promise<string> {
@@ -65,6 +67,13 @@ export function AccountSettings({ open, onClose }: AccountSettingsProps) {
   const [pwStatus, setPwStatus] = useState<PasswordState>("idle");
   const [pwMessage, setPwMessage] = useState("");
 
+  // PIN form state
+  const [currentPin, setCurrentPin] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [pinStatus, setPinStatus] = useState<PinState>("idle");
+  const [pinMessage, setPinMessage] = useState("");
+
   // Avatar state
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarStatus, setAvatarStatus] = useState<AvatarState>("idle");
@@ -80,9 +89,60 @@ export function AccountSettings({ open, onClose }: AccountSettingsProps) {
     setShowOld(false);
     setShowNew(false);
     setShowConfirm(false);
+    setCurrentPin("");
+    setNewPin("");
+    setConfirmPin("");
+    setPinStatus("idle");
+    setPinMessage("");
     setAvatarPreview(null);
     setAvatarStatus("idle");
     setAvatarMessage("");
+  };
+
+  const handleChangePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentPin || !newPin || !confirmPin) {
+      setPinStatus("error");
+      setPinMessage("All fields are required");
+      return;
+    }
+    if (!/^\d{4}$/.test(newPin)) {
+      setPinStatus("error");
+      setPinMessage("New PIN must be exactly 4 digits");
+      return;
+    }
+    if (newPin !== confirmPin) {
+      setPinStatus("error");
+      setPinMessage("New PINs do not match");
+      return;
+    }
+    setPinStatus("loading");
+    setPinMessage("");
+    try {
+      const token = localStorage.getItem("nexpay_token");
+      const res = await fetch("/api/auth/change-pin", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ currentPin, newPin }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setPinStatus("success");
+        setPinMessage("PIN changed successfully!");
+        setCurrentPin("");
+        setNewPin("");
+        setConfirmPin("");
+      } else {
+        setPinStatus("error");
+        setPinMessage(data.message || "Failed to change PIN");
+      }
+    } catch {
+      setPinStatus("error");
+      setPinMessage("Network error. Please try again.");
+    }
   };
 
   const handleClose = () => {
@@ -571,6 +631,114 @@ export function AccountSettings({ open, onClose }: AccountSettingsProps) {
                   </button>
                 </form>
               </section>
+
+              {/* Change PIN Section — agents and sellers only */}
+              {(user?.role === "agent" || user?.role === "seller") && (
+                <>
+                  <div className="border-t border-white/8" />
+
+                  <section>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Hash size={15} className="text-primary" />
+                      <h3 className="text-xs font-bold tracking-widest text-muted-foreground uppercase">Change PIN</h3>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
+                      Your 4-digit PIN is used to authorize transactions. Enter your current PIN to set a new one.
+                    </p>
+
+                    <form onSubmit={handleChangePin} className="flex flex-col gap-3">
+                      {/* Current PIN */}
+                      <div>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">Current PIN</label>
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          pattern="\d*"
+                          maxLength={4}
+                          value={currentPin}
+                          onChange={e => setCurrentPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                          placeholder="••••"
+                          autoComplete="current-password"
+                          className="w-full rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition focus:ring-1 focus:ring-primary tracking-widest"
+                          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)" }}
+                          disabled={pinStatus === "loading"}
+                        />
+                      </div>
+
+                      {/* New PIN */}
+                      <div>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">New PIN</label>
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          pattern="\d*"
+                          maxLength={4}
+                          value={newPin}
+                          onChange={e => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                          placeholder="••••"
+                          autoComplete="new-password"
+                          className="w-full rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition focus:ring-1 focus:ring-primary tracking-widest"
+                          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)" }}
+                          disabled={pinStatus === "loading"}
+                        />
+                      </div>
+
+                      {/* Confirm New PIN */}
+                      <div>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">Confirm New PIN</label>
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          pattern="\d*"
+                          maxLength={4}
+                          value={confirmPin}
+                          onChange={e => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                          placeholder="••••"
+                          autoComplete="new-password"
+                          className="w-full rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition focus:ring-1 focus:ring-primary tracking-widest"
+                          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)" }}
+                          disabled={pinStatus === "loading"}
+                        />
+                      </div>
+
+                      {/* Status message */}
+                      <AnimatePresence mode="wait">
+                        {pinMessage && (
+                          <motion.div
+                            key={pinStatus}
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium"
+                            style={{
+                              background: pinStatus === "success" ? "rgba(16,185,129,0.1)" : "rgba(239,68,68,0.1)",
+                              border: pinStatus === "success" ? "1px solid rgba(16,185,129,0.3)" : "1px solid rgba(239,68,68,0.3)",
+                              color: pinStatus === "success" ? "#34d399" : "#f87171",
+                            }}
+                          >
+                            {pinStatus === "success" ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />}
+                            {pinMessage}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+
+                      <button
+                        type="submit"
+                        disabled={pinStatus === "loading"}
+                        className="w-full rounded-xl py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-1"
+                        style={{ background: "linear-gradient(90deg, #00c8ff, #0066ff)" }}
+                      >
+                        {pinStatus === "loading" ? (
+                          <span className="flex items-center justify-center gap-2">
+                            <span className="h-3.5 w-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                            Changing PIN…
+                          </span>
+                        ) : "Update PIN"}
+                      </button>
+                    </form>
+                  </section>
+                </>
+              )}
             </div>
           </motion.div>
         </>
