@@ -1,4 +1,5 @@
 import { db, studentsTable } from "@workspace/db";
+import { ne, isNull, or } from "drizzle-orm";
 import { logger } from "./logger.js";
 import { logEvent } from "./systemLog.js";
 import { runDataRetention } from "./dataRetention.js";
@@ -30,38 +31,80 @@ function msUntilNextReset(): number {
   return next.getTime() - now.getTime();
 }
 
-async function runDailyReset() {
+async function runDailyReset(reason: "scheduled" | "catchup" = "scheduled") {
   const key = getDailyResetKey();
-  logger.info({ resetKey: key }, "Running daily student spending-limit reset (06:00 EAT)");
+  logger.info({ resetKey: key, reason }, "Running daily student spending-limit reset (06:00 EAT)");
 
-  const result = await db
+  await db
     .update(studentsTable)
     .set({ dailySpent: "0", dailySpentDate: key });
 
-  logger.info("Daily spending-limit reset complete — all students reset to 0");
+  logger.info({ reason }, "Daily spending-limit reset complete — all students reset to 0");
 
   await logEvent({
     action: "DAILY_LIMIT_RESET",
     performedBy: null,
     performedByName: "System Scheduler",
     target: "all_students",
-    details: { resetKey: key },
+    details: { resetKey: key, reason },
     ipAddress: "system",
   });
 
-  // Run data retention cleanup immediately after the daily reset
-  try {
-    await runDataRetention();
-  } catch (err) {
-    logger.error({ err }, "Data retention cleanup failed");
+  if (reason === "scheduled") {
+    try {
+      await runDataRetention();
+    } catch (err) {
+      logger.error({ err }, "Data retention cleanup failed");
+    }
+  }
+}
+
+/**
+ * Checks on startup whether any students have a stale dailySpentDate
+ * (i.e. the server was down when the scheduled 06:00 EAT reset should have fired)
+ * and immediately resets them if needed.
+ */
+async function catchUpIfNeeded(): Promise<void> {
+  const key = getDailyResetKey();
+
+  const stale = await db
+    .select({ id: studentsTable.id })
+    .from(studentsTable)
+    .where(
+      or(
+        isNull(studentsTable.dailySpentDate),
+        ne(studentsTable.dailySpentDate, key)
+      )
+    )
+    .limit(1);
+
+  if (stale.length > 0) {
+    logger.warn(
+      { currentKey: key },
+      "Stale dailySpentDate detected on startup — running catch-up reset now"
+    );
+    await runDailyReset("catchup");
+  } else {
+    logger.info({ currentKey: key }, "Daily spending-limit already current — no catch-up needed");
   }
 }
 
 /**
  * Schedules the next daily reset at 06:00 EAT (03:00 UTC) and re-schedules
  * itself recursively so it runs every day without drift.
+ *
+ * Also runs a catch-up reset on startup if a previous reset was missed
+ * (e.g. the server was restarted after 06:00 EAT without having been running at reset time).
  */
-export function scheduleDailyReset() {
+export async function scheduleDailyReset() {
+  // ── Catch-up: fix any missed resets before scheduling the next one ──────────
+  try {
+    await catchUpIfNeeded();
+  } catch (err) {
+    logger.error({ err }, "Catch-up reset check failed");
+  }
+
+  // ── Schedule the next nightly reset ─────────────────────────────────────────
   const delay = msUntilNextReset();
   const minutesUntil = Math.round(delay / 1000 / 60);
   const hoursUntil = (minutesUntil / 60).toFixed(1);
@@ -73,7 +116,7 @@ export function scheduleDailyReset() {
 
   setTimeout(async () => {
     try {
-      await runDailyReset();
+      await runDailyReset("scheduled");
     } catch (err) {
       logger.error({ err }, "Daily reset failed");
     }

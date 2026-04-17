@@ -85,7 +85,7 @@ if (cluster.isPrimary && NUM_WORKERS > 1) {
       } catch (seedErr) {
         logger.error({ err: seedErr }, "Seed failed");
       }
-      scheduleDailyReset();
+      await scheduleDailyReset();
     }
   });
 }
