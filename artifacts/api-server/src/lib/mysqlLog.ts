@@ -57,6 +57,7 @@ async function ensureTable(): Promise<boolean> {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
     tableReady = true;
+    console.log("[mysqlLog] Connected and table ready ✓");
     return true;
   } catch (e) {
     console.error("[mysqlLog] ensureTable error:", e);
