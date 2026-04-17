@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
-import { useListUsers, useCreateUser, useDeleteUser, useResetCredentials, useFundAgent, CreateUserRequestRole } from "@workspace/api-client-react";
+import { useListUsers, useCreateUser, useDeleteUser, useResetCredentials, useFundAgent, useUpdateUserStatus, CreateUserRequestRole } from "@workspace/api-client-react";
 import { GlassCard, Badge, NeonButton, NeonInput } from "@/components/ui/FuturisticElements";
-import { UserPlus, Trash2, KeyRound, Wallet, Phone } from "lucide-react";
+import { UserPlus, Trash2, KeyRound, Wallet, Phone, ShieldOff, ShieldCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +28,20 @@ export default function Users() {
   const deleteUser = useDeleteUser();
   const resetCredentials = useResetCredentials();
   const fundAgent = useFundAgent();
+  const updateStatus = useUpdateUserStatus();
+
+  const handleToggleStatus = async (user: { id: number; fullName: string; status: string }) => {
+    const next = user.status === 'active' ? 'suspended' : 'active';
+    const verb = next === 'suspended' ? 'block' : 'unblock';
+    if (!confirm(`Are you sure you want to ${verb} ${user.fullName}?`)) return;
+    try {
+      await updateStatus.mutateAsync({ id: user.id, data: { status: next } });
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: next === 'suspended' ? 'User Blocked' : 'User Unblocked', description: `${user.fullName} has been ${next === 'suspended' ? 'blocked' : 'unblocked'}.` });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Error", description: e.message });
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,6 +191,13 @@ export default function Users() {
                           title="Reset Password / PIN"
                         >
                           <KeyRound className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleToggleStatus(user)}
+                          className={`p-2 rounded-lg transition-colors ${user.status === 'active' ? 'bg-orange-500/10 hover:bg-orange-500/20 text-orange-400' : 'bg-sky-500/10 hover:bg-sky-500/20 text-sky-400'}`}
+                          title={user.status === 'active' ? 'Block User' : 'Unblock User'}
+                        >
+                          {user.status === 'active' ? <ShieldOff className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
                         </button>
                         <button
                           onClick={() => handleDelete(user.id)}
